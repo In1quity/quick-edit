@@ -4,8 +4,8 @@
             // --- summaryButtons ---
             mw.loader.using(['mediawiki.ui.button', 'mediawiki.util']).then(function () {
                 summary.$input.attr('id', 'wpSummary');
-                mw.loader.load('https://ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.css&action=raw&ctype=text/css', 'text/css');
-                $.getScript('https://ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.js&action=raw&ctype=text/javascript', function () {
+                mw.loader.load('//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.css&action=raw&ctype=text/css', 'text/css');
+                $.getScript('//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.js&action=raw&ctype=text/javascript', function () {
                     if (typeof window.initSummaryButtons === 'function') {
                         window.initSummaryButtons('classic');
                     } else {
@@ -16,8 +16,8 @@
 
             // --- Wikificator and URLDecoder ---
             // Explicitly load gadgets via ResourceLoader
-            mw.loader.load('ext.gadget.wikificator');
-            mw.loader.load('ext.gadget.urldecoder');
+            mw.loader.load('//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-wikificator.js&action=raw&ctype=text/javascript');
+            mw.loader.load('//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-urldecoder.js&action=raw&ctype=text/javascript');
 
             var $input = textarea.$input;
             var $wikiEditorUI = $input.closest('.wikiEditor-ui');
@@ -115,7 +115,7 @@
                 window.ProveIt.init();
             }
             if (typeof mw !== 'undefined' && mw.loader && mw.loader.getState) {
-                var proveitState = mw.loader.getState('ext.gadget.ProveIt');
+                var proveitState = mw.loader.getState('//www.mediawiki.org/w/load.php?modules=ext.gadget.Global-ProveIt');
                 if (proveitState !== 'ready') {
                     console.warn('[qe-config] ProveIt script is not loaded (state: ' + proveitState + ')');
                 }

@@ -306,7 +306,7 @@
             var lineCount = lines.length;
             
             // Calculate minimum and maximum heights
-            var minHeight = 100; // Minimum height in pixels
+            var minHeight = 150; // Minimum height in pixels
             var maxHeight = 600; // Maximum height in pixels
             var lineHeight = 20; // Approximate line height in pixels
             var padding = 40; // Padding for editor
