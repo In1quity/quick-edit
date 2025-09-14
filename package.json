@@ -15,7 +15,7 @@
 	},
 	"keywords": [],
 	"author": "",
-	"license": "ISC",
+	"license": "CC-BY-SA-3.0",
 	"description": "",
 	"devDependencies": {
 		"@babel/cli": "^7.28.3",
@@ -27,5 +27,14 @@
 		"lint-staged": "^16.1.6",
 		"prettier": "^3.6.2",
 		"puppeteer": "^24.20.0"
+	},
+	"lint-staged": {
+		"*.js": [
+			"eslint --fix",
+			"prettier --write"
+		],
+		"*.{css,json,md}": [
+			"prettier --write"
+		]
 	}
 }

@@ -34,7 +34,7 @@
 }
 
 .qe-editor-block {
-	margin-bottom: .5em;
+	margin-bottom: 0.5em;
 }
 
 .qe-textarea {
@@ -46,11 +46,11 @@
 .qe-edit-options {
 	border: 1px solid var(--border-color-base, #a2a9b1);
 	border-top: 0;
-    padding: .5em 1em 1em;
+	padding: 0.5em 1em 1em;
 }
 
 .qe-edit-options #wpSummaryWidget {
-	margin-top: .5em;
+	margin-top: 0.5em;
 }
 
 .qe-summary-input {
@@ -58,11 +58,11 @@
 }
 
 .qe-buttons {
-	margin-top: .5em;
+	margin-top: 0.5em;
 }
 
 .qe-not-current-page {
-	margin-top: .5em;
+	margin-top: 0.5em;
 }
 
 .qe-not-current-page-link {
@@ -77,8 +77,8 @@
 
 .qe-summary-preview {
 	border: 1px solid var(--border-color-base, #a2a9b1);
-	padding: .5em;
-	margin-bottom: .5em;
+	padding: 0.5em;
+	margin-bottom: 0.5em;
 	background: var(--background-color-neutral-subtle, #f8f9fa);
 }
 
@@ -112,11 +112,11 @@
 }
 
 .qe-minerva-icon.qe-minerva-icon:hover {
-	background-color: var(--background-color-button-quiet--hover,rgba(0, 24, 73, .027));
+	background-color: var(--background-color-button-quiet--hover, rgba(0, 24, 73, 0.027));
 }
 
 .qe-minerva-icon.qe-minerva-icon:active {
-	background-color: var(--background-color-button-quiet--active,rgba(0, 24, 73, .082));
+	background-color: var(--background-color-button-quiet--active, rgba(0, 24, 73, 0.082));
 	border-color: var(--border-color-interactive, #72777d);
 }
 
@@ -136,22 +136,30 @@
 #qe-editor .wikiEditor-ui:not(.ext-codemirror-mediawiki) .tabs,
 #qe-editor .wikiEditor-ui.ext-codemirror-readonly .sections,
 #qe-editor .wikiEditor-ui:not(.ext-codemirror-mediawiki) .sections {
-    display: block !important;
+	display: block !important;
 }
 
-#qe-editor .wikiEditor-ui:not(.ext-codemirror-mediawiki) .group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(.group-codemirror-search),
-#qe-editor .wikiEditor-ui.ext-codemirror-readonly .group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(.group-codemirror-search) {
-    display: flex;
+#qe-editor
+	.wikiEditor-ui:not(.ext-codemirror-mediawiki)
+	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(
+		.group-codemirror-search
+	),
+#qe-editor
+	.wikiEditor-ui.ext-codemirror-readonly
+	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(
+		.group-codemirror-search
+	) {
+	display: flex;
 }
 
 #qe-editor .wikiEditor-ui {
-    font-family: sans-serif;
+	font-family: sans-serif;
 }
 
 #qe-editor textarea,
 #qe-editor .cm-editor {
-    min-height: 200px;
+	min-height: 200px;
 }
 #qe-editor .cm-editor {
-    background-color: var(--background-color-base, #fff);
+	background-color: var(--background-color-base, #fff);
 }
