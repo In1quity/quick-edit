@@ -237,9 +237,9 @@
 									})
 
 									// -- Fallback: MutationObserver for CodeMirror content changes --
-								if (cmWe && cmWe.view && cmWe.view.dom && !$textarea.data('wecm-tux-mutation-observer')) {
-									$textarea.data('wecm-tux-mutation-observer', true)
-									const cmContentElement = $(cmWe.view.dom).find('.cm-content')[0]
+									if (cmWe && cmWe.view && cmWe.view.dom && !$textarea.data('wecm-tux-mutation-observer')) {
+										$textarea.data('wecm-tux-mutation-observer', true)
+										const cmContentElement = $(cmWe.view.dom).find('.cm-content')[0]
 										const cmEditor = $(cmWe.view.dom).closest('.cm-editor')[0] || $(cmWe.view.dom).find('.cm-editor')[0]
 										if (cmContentElement) {
 											let lastText = cmWe.view.state.doc.toString()
@@ -331,7 +331,6 @@
 			const editorWidth = $cmEditor.width() || 600 // Get current editor width
 			const charWidth = 8 // Approximate character width in pixels
 			const widthPadding = 20 // Account for padding and scrollbars
-			// const _charsPerLine = Math.floor((editorWidth - widthPadding) / charWidth)
 
 			let totalWrappedLines = 0
 			for (let i = 0; i < lines.length; i++) {
@@ -592,15 +591,6 @@
 			}
 		}
 	}
-
-	// function _runWikificator(textareaElement) {
-	// 	if (typeof window.Wikify === 'function') {
-	// 		window.Wikify(textareaElement)
-	// 		showNotification('Wikificator started', 'success')
-	// 	} else {
-	// 		showNotification('Wikificator unavailable', 'error')
-	// 	}
-	// }
 
 	// Add CSS styles for proper WikiEditor and CodeMirror display
 	function addStyles() {
