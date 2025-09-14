@@ -1,0 +1,667 @@
+// Quick Edit gadget
+// Edit sections of a page without leaving the article
+// Based on [[:en:w:User:BrandonXLF/QuickEdit]] by [[:en:w:User:BrandonXLF]]
+// Some changes from [[meta:User:Jack who built the house/editHere.js]] by [[meta:User:Jack who built the house]]
+// Extra functions and refactoring by [[meta:Iniquity]]
+
+(function () {
+	let mobile = mw.config.get('skin') === 'minerva';
+	let titleRegexp = new RegExp(
+		mw.config.get('wgArticlePath').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\$1/, '([^?]+)') +
+		'|[?&]title=([^&#]*)'
+	);
+
+	let apiSingleton;
+
+	function api(func, params) {
+		if (!apiSingleton) {
+			apiSingleton = new mw.Api();
+		}
+
+		$.extend(params, {
+			errorformat: 'html',
+			errorlang: mw.config.get('wgUserLanguage'),
+			errorsuselocal: true
+		});
+
+		return apiSingleton[func](params).fail(function (_, data) {
+			mw.notify(apiSingleton.getErrorMessage(data), {
+				type: 'error',
+				tag: 'qe'
+			});
+		});
+	}
+
+	function getPageInfo(title, sectionID) {
+		return api('get', {
+			action: 'query',
+			curtimestamp: 1,
+			prop: 'revisions',
+			indexpageids: 1,
+			titles: title,
+			rvprop: ['timestamp', 'content'],
+			rvslots: 'main',
+			rvsection: sectionID
+		}).then(function (res) {
+			let rev = res.query.pages[res.query.pageids[0]].revisions[0];
+
+			return {
+				start: res.curtimestamp,
+				base: rev.timestamp,
+				full: rev.slots.main['*']
+			};
+		});
+	}
+
+	function getPreviewCallback(editor) {
+		editor.children('.preview').remove();
+
+		new OO.ui.ProgressBarWidget().$element.addClass('qe-progress-bar').appendTo(editor);
+
+		return function (html) {
+			editor.children('.preview').remove();
+			editor.children('.qe-progress-bar').remove();
+
+			const $preview = $('<div>')
+				.html(html)
+				.addClass('qe-border-color-base qe-preview-block')
+				.addClass('preview')
+				.appendTo(editor);
+			mw.hook('wikipage.content').fire($preview);
+		};
+	}
+
+	function showCompare(editor, title, from, to) {
+		mw.loader.load('mediawiki.diff.styles');
+
+		api('post', {
+			action: 'compare',
+			fromslots: 'main',
+			'fromtext-main': from,
+			fromtitle: title,
+			frompst: 'true',
+			toslots: 'main',
+			'totext-main': to,
+			totitle: title,
+			topst: 'true'
+		}).then(function (r) {
+			return r.compare['*'] ? $('<table>').addClass('diff').append(
+				$('<colgroup>').append(
+					$('<col>').addClass('diff-marker'),
+					$('<col>').addClass('diff-content'),
+					$('<col>').addClass('diff-marker'),
+					$('<col>').addClass('diff-content')
+				)
+			).append(r.compare['*']) : mw.msg('diff-empty');
+		}).then(getPreviewCallback(editor));
+	}
+
+	// Parts taken from EditPage::extractSectionTitle and Parser::stripSectionName
+	function getSectionSummary(text) {
+		let match = text.match(/^(=+)(.+)\1\s*(\n|$)/);
+
+		return !match ? '' : '/* ' + match[2].trim()
+			// Strip internal link markup
+			.replace(/\[\[:?([^[|]+)\|([^[]+)\]\]/g, '$2')
+			.replace(/\[\[:?([^[]+)\|?\]\]/g, '$1')
+			// Strip external link markup
+			.replace(new RegExp('\\[(?:' + mw.config.get('wgUrlProtocols') + ')([^ ]+?) ([^\\[]+)\\]', 'ig'), '$2')
+			// Remove wikitext quotes
+			.replace(/(''|'''|''''')(?!')/g, '')
+			// Strip HTML tags
+			.replace(/<[^>]+?>/g, '') + ' */ ';
+	}
+
+	async function showEditor($element) {
+		let progress = new OO.ui.ProgressBarWidget();
+
+		// https://www.mediawiki.org/wiki/Heading_HTML_changes
+		// Cannot use .closest() because DiscussionTools nests an h2 within a .mw-heading
+		let heading = $element.parents(':header, .mw-heading').last();
+
+		let matcher = heading.nextUntil.bind(heading);
+		let inserter = heading.after.bind(heading);
+		let targetEl = $element.siblings('.qe-target').last();
+		let titleMatch = targetEl.attr('href').match(titleRegexp);
+		let title = decodeURIComponent(titleMatch[1] || titleMatch[2]);
+		let sectionID = /[?&]v?e?section=T?-?(\d*)/.exec(targetEl.attr('href'))[1];
+
+		if (!heading.closest('.mw-parser-output').length) {
+			let $articleContent = $('#mw-content-text .mw-parser-output');
+
+			matcher = function (selector) {
+				let $child = $articleContent.children(selector).first();
+
+				if ($child.length) {
+					return $child.prevAll();
+				}
+				return $articleContent.children();
+			};
+			inserter = $articleContent.prepend.bind($articleContent);
+		}
+
+		inserter(progress.$element.addClass('qe-progress-bar'));
+
+		$element.addClass('qe-loading');
+		$('.qe-hide').removeClass('qe-hide');
+		$('.qe-heading').removeClass('qe-heading');
+		$('#qe-editor').remove();
+
+		getPageInfo(title, sectionID).then(async function (r) {
+			await (new mw.Api()).loadMessages([
+				'publishchanges',
+				'tooltip-publish',
+				'accesskey-publish',
+				'showpreview',
+				'tooltip-preview',
+				'accesskey-preview',
+				'showdiff',
+				'tooltip-diff',
+				'accesskey-diff',
+				'cancel',
+				'word-separator',
+				'brackets',
+				'diff-empty',
+				'summary',
+				'minoredit',
+				'summary-preview'
+			]);
+
+			var start = r.start,
+				base = r.base,
+				full = r.full,
+				saving = false,
+				expanded = false,
+				remainderStart = full.match(/\n=+.+=+(?:\n|$)/),
+				part = remainderStart ? full.substring(0, remainderStart.index) : full,
+				remainder = remainderStart ? full.substring(remainderStart.index) : '',
+				level = 0,
+				editor;
+
+			full.replace(/^(=+).+?(=+)(?:\n|$)/, function (m, a, b) {
+				level = Math.min(a.length, b.length);
+				return m;
+			});
+
+			var levelMatch = 'h1';
+			for (var i = 2; i <= level; i++)
+				levelMatch += ', h' + i + ':has(*), .mw-heading' + i;
+
+			var partSection = matcher(':header:has(*), .mw-heading'),
+				fullSection = matcher(levelMatch),
+				textarea = new OO.ui.MultilineTextInputWidget({
+					rows: 1,
+					maxRows: 20,
+					autosize: true,
+					value: part
+				}),
+				summary = new OO.ui.TextInputWidget({
+					value: getSectionSummary(part)
+				}),
+				minor = new OO.ui.CheckboxInputWidget({
+					accessKey: 'i',
+				}),
+				save = new OO.ui.ButtonInputWidget({
+					label: mw.msg('publishchanges'),
+					title: mw.msg('tooltip-publish') +
+					    (mw.msg('accesskey-publish') ? ' [' + mw.msg('accesskey-publish') + ']' : '') +
+					    (mw.msg('word-separator') ? mw.msg('word-separator') : ' ') +
+					    (mw.msg('brackets') ? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-publish') || '')) : ''),
+					flags: ['primary', 'progressive'],
+					accessKey: 's'
+				}),
+				preview = new OO.ui.ButtonInputWidget({
+					label: mw.msg('showpreview'),
+					title: mw.msg('tooltip-preview') +
+					    (mw.msg('accesskey-preview') ? ' [' + mw.msg('accesskey-preview') + ']' : '') +
+					    (mw.msg('word-separator') ? mw.msg('word-separator') : ' ') +
+					    (mw.msg('brackets') ? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-preview') || '')) : ''),
+				}),
+				compare = new OO.ui.ButtonInputWidget({
+					label: mw.msg('showdiff'),
+					title: mw.msg('tooltip-diff') +
+					    (mw.msg('accesskey-diff') ? ' [' + mw.msg('accesskey-diff') + ']' : '') +
+					    (mw.msg('word-separator') ? mw.msg('word-separator') : ' ') +
+					    (mw.msg('brackets') ? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-diff') || '')) : ''),
+				}),
+				cancel = new OO.ui.ButtonInputWidget({
+					useInputTag: true,
+					label: mw.msg('cancel'),
+					title: mw.msg('cancel'),
+					flags: ['secondary', 'destructive']
+				}),
+				more = new OO.ui.ButtonInputWidget({
+					label: '+',
+					title: 'Edit the entire section (including subsections)'
+				}),
+				buttons = new OO.ui.HorizontalLayout({
+					items: [save, preview, compare, cancel]
+				});
+
+			if (part != full) {
+				buttons.addItems([more], 3);
+			}
+
+			partSection.addClass('qe-hide');
+			heading.addClass('qe-heading');
+			$element.removeClass('qe-loading');
+			progress.$element.remove();
+			textarea.$input.addClass('qe-textarea');
+
+			summary.on('enter', function () {
+				save.emit('click');
+			});
+
+			save.on('click', function () {
+				if (saving) return;
+
+				var fullText = textarea.getValue() + (expanded ? '' : remainder);
+				saving = true;
+				save.setLabel('Saving...');
+				compare.setDisabled(true);
+				preview.setDisabled(true);
+				cancel.setDisabled(true);
+				more.setDisabled(true);
+
+				api('postWithEditToken', {
+					action: 'edit',
+					title: title,
+					section: sectionID,
+					summary: summary.getValue(),
+					text: fullText,
+					minor: minor.isSelected() ? true : undefined,
+					notminor: minor.isSelected() ? undefined : true,
+					starttimestamp: start,
+					basetimestamp: base
+				}).then(function () {
+					api('get', {
+						action: 'parse',
+						page: mw.config.get('wgPageName'),
+						prop: ['text', 'categorieshtml']
+					}).then(function (r) {
+						var contentText = $('#mw-content-text'),
+							catLinks = $('#catlinks');
+
+						contentText.find('.mw-parser-output').replaceWith(r.parse.text['*']);
+						mw.hook('wikipage.content').fire(contentText);
+
+						catLinks.replaceWith(r.parse.categorieshtml['*']);
+						mw.hook('wikipage.categories').fire(catLinks);
+
+						// Clean up WikiEditor and CodeMirror after successful save
+						if (typeof textarea.$input.wikiEditor === 'function') {
+							try {
+								// Destroy CodeMirror first if it exists
+								var $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper');
+								if ($cmWrapper.length) {
+									var cmInstance = $cmWrapper.data('cmInstance');
+									if (cmInstance && typeof cmInstance.destroy === 'function') {
+										cmInstance.destroy();
+									}
+								}
+								
+								// Then destroy WikiEditor
+								textarea.$input.wikiEditor('destroy');
+							} catch (e) {
+								console.error('Error destroying WikiEditor/CodeMirror after save:', e);
+							}
+						}
+
+						// Remove editor and restore page layout after successful save
+						editor.remove();
+						heading.removeClass('qe-heading');
+						fullSection.removeClass('qe-hide');
+				
+				// Signal the editor is closing
+				if (window.qeIntegrations && typeof window.qeIntegrations.onEditorClose === 'function') {
+					window.qeIntegrations.onEditorClose();
+				}
+
+						saving = false;
+					});
+				}, function (code) {
+					if (code == 'editconflict') {
+						showEditConflict(editor, title, sectionID, fullText).then(function (r) {
+							start = r.start;
+							base = r.base;
+							textarea = r.textarea;
+							expanded = true;
+						});
+					}
+
+					compare.setDisabled(false);
+					preview.setDisabled(false);
+					cancel.setDisabled(false);
+					more.setDisabled(expanded);
+					saving = false;
+					save.setLabel('Save');
+				});
+			});
+
+			preview.on('click', function () {
+				let summaryValue = summary.getValue();
+				// Split summary into section and rest text
+				let sectionMatch = summaryValue.match(/^\/\*\s*([^*]+?)\s*\*\/(.*)$/);
+				let summaryHtml = '';
+				if (sectionMatch) {
+					const section = sectionMatch[1].trim();
+					const rest = sectionMatch[2] ? sectionMatch[2].trimStart() : '';
+					const anchor = '#' + section.replace(/ /g, '_');
+					// Generate HTML for link to section with comment and arrow
+					summaryHtml = '<span class="comment"><span class="autocomment">&#8594;<a href="' + anchor + '"><bdi dir="ltr">' + section + '</bdi></a>: </span>';
+					// Parse only rest text
+					const restParsePromise = api('post', {
+						action: 'parse',
+						title: title,
+						prop: 'text',
+						pst: 'true',
+						disablelimitreport: 'true',
+						disableeditsection: 'true',
+						sectionpreview: 'true',
+						disabletoc: 'true',
+						text: rest
+					});
+					const mainPreviewPromise = api('post', {
+						action: 'parse',
+						title: title,
+						prop: 'text',
+						pst: 'true',
+						disablelimitreport: 'true',
+						disableeditsection: 'true',
+						sectionpreview: 'true',
+						disabletoc: 'true',
+						text: textarea.getValue()
+					});
+					Promise.all([restParsePromise, mainPreviewPromise]).then(function ([restRes, mainRes]) {
+						// Remove outer <div> using jQuery or regex
+						let restHtml = restRes.parse.text['*'];
+						if (restHtml.startsWith('<div')) {
+							// jQuery preferred if available
+							try {
+								restHtml = $(restHtml).html();
+							} catch (e) {
+								restHtml = restHtml.replace(/^<div[^>]*>[\s\n\r]*<p>/, '<div>').replace(/<\/p>[\s\n\r]*<\/div>$/, '</div>');
+							}
+						}
+						// Remove only outer <p>...</p> if it wraps the entire result
+						restHtml = restHtml.replace(/^<p>([\s\S]*)<\/p>$/i, '$1');
+
+						const summaryPreviewHtml =
+							'<div class="qe-summary-preview qe-border-color-base">' +
+							'<b>' + mw.msg('summary-preview') + '</b><br>' +
+							summaryHtml + restHtml + '</span>' +
+							'</div>';
+						const mainPreviewHtml = mainRes.parse.text['*'] + '<div style="clear:both;"></div>';
+						return summaryPreviewHtml + mainPreviewHtml;
+					}).then(getPreviewCallback(editor));
+				} else {
+					// No pattern /* ... */ — parse as wikitext
+					const summaryParsePromise = api('post', {
+						action: 'parse',
+						title: title,
+						prop: 'text',
+						pst: 'true',
+						disablelimitreport: 'true',
+						disableeditsection: 'true',
+						sectionpreview: 'true',
+						disabletoc: 'true',
+						text: summaryValue
+					});
+					const mainPreviewPromise = api('post', {
+						action: 'parse',
+						title: title,
+						prop: 'text',
+						pst: 'true',
+						disablelimitreport: 'true',
+						disableeditsection: 'true',
+						sectionpreview: 'true',
+						disabletoc: 'true',
+						text: textarea.getValue()
+					});
+					Promise.all([summaryParsePromise, mainPreviewPromise]).then(function ([summaryRes, mainRes]) {
+						const summaryPreviewHtml =
+							'<div class="qe-summary-preview qe-border-color-base">' +
+							'<b>' + mw.msg('summary-preview') + '</b><br>' +
+							'<span class="comment">' + summaryRes.parse.text['*'] + '</span>' +
+							'</div>';
+						const mainPreviewHtml = mainRes.parse.text['*'] + '<div style="clear:both;"></div>';
+						return summaryPreviewHtml + mainPreviewHtml;
+					}).then(getPreviewCallback(editor));
+				}
+			});
+
+			compare.on('click', function () {
+				showCompare(editor, title, part + (expanded ? remainder : ''), textarea.getValue());
+			});
+
+			cancel.on('click', function () {
+				// Clean up WikiEditor and CodeMirror before removing the editor
+				if (typeof textarea.$input.wikiEditor === 'function') {
+					try {
+						// Destroy CodeMirror first if it exists
+						var $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper');
+						if ($cmWrapper.length) {
+							var cmInstance = $cmWrapper.data('cmInstance');
+							if (cmInstance && typeof cmInstance.destroy === 'function') {
+								cmInstance.destroy();
+							}
+						}
+						
+						// Then destroy WikiEditor
+						textarea.$input.wikiEditor('destroy');
+					} catch (e) {
+						console.error('Error destroying WikiEditor/CodeMirror:', e);
+					}
+				}
+				
+				editor.remove();
+				heading.removeClass('qe-heading');
+				fullSection.removeClass('qe-hide');
+				// Signal the editor is closing
+				if (window.qeIntegrations && typeof window.qeIntegrations.onEditorClose === 'function') {
+					window.qeIntegrations.onEditorClose();
+				}
+			});
+
+			more.on('click', function () {
+				expanded = true;
+				textarea.setValue(textarea.getValue() + remainder);
+
+				if (typeof textarea.adjustSize === 'function') {
+					textarea.adjustSize(true);
+				}
+
+				// Step-by-step height debugging: find the first .ext-codemirror-wrapper on the page
+				var $wrapper = $('.ext-codemirror-wrapper').first();
+				setTimeout(function() {
+					var $textarea = $wrapper.find('textarea');
+					if ($textarea.length) {
+						var height = $textarea.outerHeight();
+						var $nextDiv = $textarea.next('div');
+						if ($nextDiv.length) {
+							$nextDiv.height(height);
+							$nextDiv.css('height', height + 'px');
+							$nextDiv[0].style.setProperty('height', height + 'px', 'important');
+						}
+					}
+				}, 5);
+
+				fullSection.addClass('qe-hide');
+				more.setDisabled(true);
+			});
+
+			editor = $('<div id="qe-editor">').append(
+				$('<div>').addClass('qe-editor-block qe-background-color-interactive qe-color-base qe-border-color-base').append(
+					textarea.$element.addClass('qe-textarea'),
+					$('<div>').addClass('qe-edit-options').append(
+						$('<div id="wpSummaryWidget">').addClass('qe-border-color-base').append(
+							$('<div>').html(mw.message('summary').parse()),
+							summary.$element.addClass('qe-summary-input'),
+						),
+						new OO.ui.FieldLayout(minor, {
+							label: new OO.ui.HtmlSnippet(mw.message('minoredit').parse()),
+							align: 'inline'
+						}).$element.addClass('qe-minoredit-block'),
+						buttons.$element.addClass('qe-buttons qe-border-color-base'),
+						title !== mw.config.get('wgPageName') ? $('<div>').addClass('qe-not-current-page qe-border-color-base').append(
+							'Editing page: ',
+							$('<a>').attr('href', mw.config.get('wgArticlePath').replace('$1', title)).addClass('qe-not-current-page-link').text(title.replace(/_/g, ' '))
+						) : undefined
+					)
+				)
+			);
+
+			inserter(editor);
+
+			// Initialize WikiEditor with CodeMirror for the OO.ui textarea
+			mw.loader.using([
+				'ext.wikiEditor',
+				'ext.CodeMirror.v6.WikiEditor',
+				'ext.CodeMirror.v6.mode.mediawiki'
+			]).then(function(require) {
+				if (typeof mw.addWikiEditor === 'function') {
+					try {
+						mw.addWikiEditor(textarea.$input);
+						textarea.$input.wikiEditor({
+							toolbar: {
+								format: {},
+								insert: {},
+								advanced: {}
+							}
+						});
+						const CodeMirrorWikiEditor = require('ext.CodeMirror.v6.WikiEditor');
+						const mediawikiLang = require('ext.CodeMirror.v6.mode.mediawiki');
+						const cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang());
+						cmWe.initialize();
+					} catch (e) {
+						console.error('[qe] Error initializing WikiEditor with CodeMirror:', e);
+					}
+				}
+
+				// Force integration call via setTimeout
+				setTimeout(function() {
+					if (window.qeIntegrations && typeof window.qeIntegrations.applyExternalIntegrations === 'function') {
+						window.qeIntegrations.applyExternalIntegrations(textarea, summary);
+					} else {
+						console.warn('[qe] qeIntegrations or applyExternalIntegrations not found');
+					}
+				}, 50);
+			}).catch(function(error) {
+				console.error('[qe] Failed to load WikiEditor, CodeMirror, or Wikificator:', error);
+			});
+
+			// Integration of external tools via hook
+			textarea.$input.on('wikiEditor-toolbar-done', function () {
+				if (window.qeIntegrations && typeof window.qeIntegrations.applyExternalIntegrations === 'function') {
+					window.qeIntegrations.applyExternalIntegrations(textarea, summary);
+				} else {
+					console.warn('[qe] qeIntegrations or applyExternalIntegrations not found');
+				}
+			});
+
+			// Fix cases when editing a section next to two floating images like at
+			// https://en.wikipedia.org/w/index.php?title=Elevation&oldid=1235703526#Aviation
+			textarea.updatePosition();
+		}, function () {
+			$element.removeClass('qe-loading');
+			progress.$element.remove();
+		});
+	}
+
+	//  FIXIT: It is necessary to rework it to call the standard MediaWiki interface, it can also be done in an iframe
+	function showEditConflict(editor, title, sectionID, text) {
+		return getPageInfo(title, sectionID).then(function (r) {
+			var textarea = new OO.ui.MultilineTextInputWidget({
+				rows: 1,
+				maxRows: 20,
+				autosize: true,
+				value: r.full
+			}),
+				textarea2 = new OO.ui.MultilineTextInputWidget({
+					rows: 1,
+					maxRows: 20,
+					autosize: true,
+					value: text,
+				});
+
+			function syncSize() {
+				textarea.styleHeight = -1;
+				textarea.adjustSize(true);
+
+				textarea2.styleHeight = -1;
+				textarea2.adjustSize(true);
+
+				var height = Math.max(textarea.$input.height(), textarea2.$input.height());
+				textarea.$input.height(height);
+				textarea2.$input.height(height);
+			}
+
+			textarea.$input.addClass('qe-textarea');
+			editor.find('> :first-child > :first-child').remove();
+
+			$('<table>').addClass('qe-border-color-base').css({
+				width: '100%',
+				borderWidth: '1px',
+				borderStyle: 'solid',
+				borderBottom: 'none',
+				borderSpacing: '0',
+				margin: '0 !important'
+			}).append(
+				$('<tr>').append(
+					$('<th>').addClass('qe-table-th')
+					.text('Their version (to be saved)'),
+					$('<th>').css({
+						width: '50%',
+						paddingTop: '4px'
+					}).text('Your version')
+				),
+				$('<tr>').append(
+					$('<td>').css({
+						width: '50%',
+						padding: '4px 4px 0 8px'
+					}).append(
+						textarea.$element.css({
+							width: '100%',
+							maxWidth: '100%',
+							fontFamily: 'monospace, monospace'
+						})
+					),
+					$('<td>').css({
+						width: '50%',
+						padding: '4px 8px 0 4px'
+					}).append(
+						textarea2.$element.css({
+							width: '100%',
+							maxWidth: '100%',
+							fontFamily: 'monospace, monospace'
+						})
+					)
+				)
+			).prependTo(editor.find('> :first-child'));
+
+			textarea.on('change', syncSize);
+			textarea2.on('change', syncSize);
+			syncSize();
+			showCompare(editor, title, text, r.full);
+
+			r.textarea = textarea;
+			return r;
+		});
+	}
+
+	function clickHandler(event) {
+		const $element = $(event.target).closest('.qe-editlink');
+
+		if (!$element.length || $element.hasClass('qe-loading')) return;
+
+		event.preventDefault();
+
+		showEditor($element);
+	}
+
+	$.when(mw.loader.using(['oojs-ui-core']), $.ready).done(function () {
+		const $body = $(document.body);
+
+		$body.on('click', clickHandler);
+	});
+})();
