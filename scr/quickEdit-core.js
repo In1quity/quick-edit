@@ -5,7 +5,6 @@
 // Extra functions and refactoring by [[meta:Iniquity]]
 
 ;(function () {
-	// const _mobile = mw.config.get('skin') === 'minerva'
 	const titleRegexp = new RegExp(
 		mw.config
 			.get('wgArticlePath')
@@ -182,16 +181,16 @@
 					'summary-preview'
 				])
 
-				const start = r.start;
-				const base = r.base;
-				const full = r.full;
-				let saving = false;
-				let expanded = false;
-				const remainderStart = full.match(/\n=+.+=+(?:\n|$)/);
-				const part = remainderStart ? full.substring(0, remainderStart.index) : full;
-				const remainder = remainderStart ? full.substring(remainderStart.index) : '';
-				let level = 0;
-				let editor;
+				const start = r.start
+				const base = r.base
+				const full = r.full
+				let saving = false
+				let expanded = false
+				const remainderStart = full.match(/\n=+.+=+(?:\n|$)/)
+				const part = remainderStart ? full.substring(0, remainderStart.index) : full
+				const remainder = remainderStart ? full.substring(remainderStart.index) : ''
+				let level = 0
+				let editor
 
 				full.replace(/^(=+).+?(=+)(?:\n|$)/, function (m, a, b) {
 					level = Math.min(a.length, b.length)
@@ -201,21 +200,21 @@
 				let levelMatch = 'h1'
 				for (let i = 2; i <= level; i++) levelMatch += ', h' + i + ':has(*), .mw-heading' + i
 
-				const partSection = matcher(':header:has(*), .mw-heading');
-				const fullSection = matcher(levelMatch);
-					textarea = new OO.ui.MultilineTextInputWidget({
-						rows: 1,
-						maxRows: 20,
-						autosize: true,
-						value: part
-					}),
-					summary = new OO.ui.TextInputWidget({
+				const partSection = matcher(':header:has(*), .mw-heading')
+				const fullSection = matcher(levelMatch)
+				;((textarea = new OO.ui.MultilineTextInputWidget({
+					rows: 1,
+					maxRows: 20,
+					autosize: true,
+					value: part
+				})),
+					(summary = new OO.ui.TextInputWidget({
 						value: getSectionSummary(part)
-					}),
-					minor = new OO.ui.CheckboxInputWidget({
+					})),
+					(minor = new OO.ui.CheckboxInputWidget({
 						accessKey: 'i'
-					}),
-					save = new OO.ui.ButtonInputWidget({
+					})),
+					(save = new OO.ui.ButtonInputWidget({
 						label: mw.msg('publishchanges'),
 						title:
 							mw.msg('tooltip-publish') +
@@ -226,8 +225,8 @@
 								: ''),
 						flags: ['primary', 'progressive'],
 						accessKey: 's'
-					}),
-					preview = new OO.ui.ButtonInputWidget({
+					})),
+					(preview = new OO.ui.ButtonInputWidget({
 						label: mw.msg('showpreview'),
 						title:
 							mw.msg('tooltip-preview') +
@@ -236,8 +235,8 @@
 							(mw.msg('brackets')
 								? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-preview') || ''))
 								: '')
-					}),
-					compare = new OO.ui.ButtonInputWidget({
+					})),
+					(compare = new OO.ui.ButtonInputWidget({
 						label: mw.msg('showdiff'),
 						title:
 							mw.msg('tooltip-diff') +
@@ -246,20 +245,20 @@
 							(mw.msg('brackets')
 								? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-diff') || ''))
 								: '')
-					}),
-					cancel = new OO.ui.ButtonInputWidget({
+					})),
+					(cancel = new OO.ui.ButtonInputWidget({
 						useInputTag: true,
 						label: mw.msg('cancel'),
 						title: mw.msg('cancel'),
 						flags: ['secondary', 'destructive']
-					}),
-					more = new OO.ui.ButtonInputWidget({
+					})),
+					(more = new OO.ui.ButtonInputWidget({
 						label: '+',
 						title: 'Edit the entire section (including subsections)'
-					}),
-					buttons = new OO.ui.HorizontalLayout({
+					})),
+					(buttons = new OO.ui.HorizontalLayout({
 						items: [save, preview, compare, cancel]
-					})
+					})))
 
 				if (part != full) {
 					buttons.addItems([more], 3)
