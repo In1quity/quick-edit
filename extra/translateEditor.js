@@ -16,7 +16,7 @@
 
 	function initTranslateWikiEditor() {
 		// Find all translatewiki.net translation fields
-		var $translationTextareas = $('textarea.tux-textarea-translation')
+		const $translationTextareas = $('textarea.tux-textarea-translation')
 
 		if (!$translationTextareas.length) {
 			// Fast retry
@@ -26,7 +26,7 @@
 
 		// Initialize only visible fields that haven't been initialized yet
 		$translationTextareas.each(function () {
-			var $textarea = $(this)
+			const $textarea = $(this)
 
 			// Check that textarea is visible and not initialized
 			if ($textarea.is(':visible') && !$textarea.data('wecm-tux-initialized')) {
@@ -93,9 +93,9 @@
 									$textarea[0].id !== null
 								) {
 									// Save original properties for compatibility
-									var originalTextarea = $textarea[0]
-									var originalReadOnly = originalTextarea.readOnly
-									var originalDisabled = originalTextarea.disabled
+									const originalTextarea = $textarea[0]
+									let originalReadOnly = originalTextarea.readOnly
+									let originalDisabled = originalTextarea.disabled
 
 									const cmWe = new CodeMirrorWikiEditor($textarea[0], mediawikiLang())
 
@@ -128,7 +128,7 @@
 
 									try {
 										cmWe.initialize()
-									} catch (initError) {
+									} catch (_e) {
 										return
 									}
 
@@ -139,34 +139,34 @@
 
 									// Restore properties for compatibility
 									Object.defineProperty(cmWe.view.dom, 'readOnly', {
-										get: function () {
+										get() {
 											return originalReadOnly
 										},
-										set: function (value) {
+										set(value) {
 											originalReadOnly = value
 										}
 									})
 
 									Object.defineProperty(cmWe.view.dom, 'disabled', {
-										get: function () {
+										get() {
 											return originalDisabled
 										},
-										set: function (value) {
+										set(value) {
 											originalDisabled = value
 										}
 									})
 
 									Object.defineProperty(cmWe.view.dom, 'tagName', {
-										get: function () {
+										get() {
 											return 'TEXTAREA'
 										}
 									})
 
 									Object.defineProperty(cmWe.view.dom, 'value', {
-										get: function () {
+										get() {
 											return cmWe.view.state.doc.toString()
 										},
-										set: function (value) {
+										set(value) {
 											cmWe.view.dispatch({
 												changes: { from: 0, to: cmWe.view.state.doc.length, insert: value }
 											})
@@ -180,7 +180,7 @@
 									setupAutoResize(cmWe, $textarea)
 
 									// Add Ctrl+Enter (Cmd+Enter) save shortcut on .cm-content with capture:true
-									var cmContent = $(cmWe.view.dom).find('.cm-content')[0]
+									const cmContent = $(cmWe.view.dom).find('.cm-content')[0]
 									if (cmContent && !$textarea.data('wecm-tux-capture-keydown')) {
 										$textarea.data('wecm-tux-capture-keydown', true)
 										cmContent.addEventListener(
@@ -190,8 +190,8 @@
 												if (isCmdModifierPressed && !e.shiftKey && !e.altKey && e.keyCode === 13) {
 													e.preventDefault()
 													e.stopPropagation()
-													var $btn = $('.tux-editor-save-button').filter(function () {
-														var $el = $(this)
+													const $btn = $('.tux-editor-save-button').filter(function () {
+														const $el = $(this)
 														return $el.is(':visible') && !$el.prop('disabled')
 													})
 													console.log('[edit-here] All candidate save buttons:', $('.tux-editor-save-button').toArray())
@@ -217,11 +217,11 @@
 											!$textarea.data('wecm-tux-keymap-registered')
 										) {
 											$textarea.data('wecm-tux-keymap-registered', true)
-											var saveKeymap = lib.keymap.of([
+											const saveKeymap = lib.keymap.of([
 												{
 													key: 'Ctrl-Enter',
-													run: function () {
-														var $btn = $('button[value="save"], input[value="save"], .save-button')
+													run() {
+														const $btn = $('button[value="save"], input[value="save"], .save-button')
 														if ($btn.length) {
 															$btn.click()
 															console.log('[edit-here] Save button clicked from keymap')
@@ -237,36 +237,36 @@
 									})
 
 									// -- Fallback: MutationObserver for CodeMirror content changes --
-									if (cmWe && cmWe.view && cmWe.view.dom && !$textarea.data('wecm-tux-mutation-observer')) {
-										$textarea.data('wecm-tux-mutation-observer', true)
-										var cmContent = $(cmWe.view.dom).find('.cm-content')[0]
-										var cmEditor = $(cmWe.view.dom).closest('.cm-editor')[0] || $(cmWe.view.dom).find('.cm-editor')[0]
-										if (cmContent) {
-											var lastText = cmWe.view.state.doc.toString()
-											var syncTimeout = null
-											var observer = new MutationObserver(function (mutationsList, observer) {
+								if (cmWe && cmWe.view && cmWe.view.dom && !$textarea.data('wecm-tux-mutation-observer')) {
+									$textarea.data('wecm-tux-mutation-observer', true)
+									const cmContentElement = $(cmWe.view.dom).find('.cm-content')[0]
+										const cmEditor = $(cmWe.view.dom).closest('.cm-editor')[0] || $(cmWe.view.dom).find('.cm-editor')[0]
+										if (cmContentElement) {
+											let lastText = cmWe.view.state.doc.toString()
+											let syncTimeout = null
+											const observer = new MutationObserver(function () {
 												clearTimeout(syncTimeout)
 												syncTimeout = setTimeout(function () {
-													var newText = cmWe.view.state.doc.toString()
+													const newText = cmWe.view.state.doc.toString()
 													if (newText !== lastText) {
 														lastText = newText
 														$textarea.css('display', 'block').css('visibility', 'visible')
 														// Set direction and language from .cm-editor
 														if (cmEditor) {
-															var dir = cmEditor.getAttribute('dir') || 'ltr'
-															var lang = cmEditor.getAttribute('lang') || 'en'
+															const dir = cmEditor.getAttribute('dir') || 'ltr'
+															const lang = cmEditor.getAttribute('lang') || 'en'
 															$textarea.attr('dir', dir)
 															$textarea.attr('lang', lang)
 															$(cmEditor).find('.cm-content').attr('dir', dir).attr('lang', lang)
 														}
-														var ta = $textarea[0]
+														const ta = $textarea[0]
 														ta.dispatchEvent(new Event('input', { bubbles: true }))
 														ta.dispatchEvent(new Event('change', { bubbles: true }))
 														// Do not change value, focus or blur!
 													}
 												}, 50)
 											})
-											observer.observe(cmContent, { characterData: true, subtree: true, childList: true })
+											observer.observe(cmContentElement, { characterData: true, subtree: true, childList: true })
 											$textarea.data('wecm-tux-mutation-observer-instance', observer)
 										}
 									}
@@ -274,7 +274,7 @@
 									// Textarea not ready for CodeMirror
 								}
 							}
-						} catch (cmError) {
+						} catch (_e) {
 							// CodeMirror unavailable, continue without it
 						}
 
@@ -293,12 +293,12 @@
 								this.style.setProperty('margin-left', '0', 'important')
 							})
 						}, 100)
-					} catch (e) {
+					} catch (_e) {
 						// Error initializing WikiEditor
 					}
 				}
 			})
-			.catch(function (error) {
+			.catch(function () {
 				// Failed to load WikiEditor, CodeMirror
 			})
 	}
@@ -311,36 +311,36 @@
 			}
 
 			// Get the CodeMirror editor element
-			var $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
+			const $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
 			if (!$cmEditor.length) {
 				return
 			}
 
 			// Get current content and calculate lines
-			var content = cmWe.view.state.doc.toString()
-			var lines = content.split('\n')
-			var lineCount = lines.length
+			const content = cmWe.view.state.doc.toString()
+			const lines = content.split('\n')
+			const lineCount = lines.length
 
 			// Calculate minimum and maximum heights
-			var minHeight = 150 // Minimum height in pixels
-			var maxHeight = 600 // Maximum height in pixels
-			var lineHeight = 20 // Approximate line height in pixels
-			var padding = 40 // Padding for editor
+			const minHeight = 150 // Minimum height in pixels
+			const maxHeight = 600 // Maximum height in pixels
+			const lineHeight = 20 // Approximate line height in pixels
+			const padding = 40 // Padding for editor
 
 			// Calculate additional height for long lines that wrap
-			var editorWidth = $cmEditor.width() || 600 // Get current editor width
-			var charWidth = 8 // Approximate character width in pixels
-			var widthPadding = 20 // Account for padding and scrollbars
-			var charsPerLine = Math.floor((editorWidth - widthPadding) / charWidth)
+			const editorWidth = $cmEditor.width() || 600 // Get current editor width
+			const charWidth = 8 // Approximate character width in pixels
+			const widthPadding = 20 // Account for padding and scrollbars
+			// const _charsPerLine = Math.floor((editorWidth - widthPadding) / charWidth)
 
-			var totalWrappedLines = 0
-			for (var i = 0; i < lines.length; i++) {
-				var line = lines[i]
+			let totalWrappedLines = 0
+			for (let i = 0; i < lines.length; i++) {
+				const line = lines[i]
 
 				// Calculate actual line width considering different character types
-				var lineWidth = 0
-				for (var j = 0; j < line.length; j++) {
-					var char = line[j]
+				let lineWidth = 0
+				for (let j = 0; j < line.length; j++) {
+					const char = line[j]
 					// Adjust width for different character types
 					if (char.charCodeAt(0) > 127) {
 						// Non-ASCII characters (like Cyrillic) are wider
@@ -357,14 +357,14 @@
 				// Check if line needs wrapping
 				if (lineWidth > editorWidth - widthPadding) {
 					// Calculate how many lines this long line will wrap to
-					var wrappedLines = Math.ceil(lineWidth / (editorWidth - widthPadding))
+					const wrappedLines = Math.ceil(lineWidth / (editorWidth - widthPadding))
 					totalWrappedLines += wrappedLines - 1 // Subtract 1 because we already count the original line
 				}
 			}
 
 			// Add extra height for wrapped lines
-			var wrappedHeight = totalWrappedLines * lineHeight
-			var finalHeight = Math.max(minHeight, Math.min(maxHeight, lineCount * lineHeight + wrappedHeight + padding))
+			const wrappedHeight = totalWrappedLines * lineHeight
+			const finalHeight = Math.max(minHeight, Math.min(maxHeight, lineCount * lineHeight + wrappedHeight + padding))
 
 			// Apply new height to CodeMirror editor
 			$cmEditor.css({
@@ -399,7 +399,7 @@
 					.then(function (viewModule) {
 						if (cmWe.view && cmWe.view.state) {
 							// Add update listener
-							var updateListener = viewModule.EditorView.updateListener.of(function (update) {
+							const updateListener = viewModule.EditorView.updateListener.of(function (update) {
 								if (update.docChanged) {
 									setTimeout(autoResize, 10)
 								}
@@ -425,9 +425,9 @@
 		}
 
 		function setupMutationObserver() {
-			var $cmContent = $(cmWe.view.dom).find('.cm-content')
+			const $cmContent = $(cmWe.view.dom).find('.cm-content')
 			if ($cmContent.length) {
-				var observer = new MutationObserver(function () {
+				const observer = new MutationObserver(function () {
 					setTimeout(autoResize, 10)
 				})
 				observer.observe($cmContent[0], {
@@ -447,7 +447,7 @@
 			})
 
 		// Listen for input events on the CodeMirror editor for faster response
-		var $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
+		const $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
 		if ($cmEditor.length) {
 			$cmEditor
 				.off('input.wecm-tux-resize keyup.wecm-tux-resize')
@@ -468,26 +468,26 @@
 			.done(function () {
 				addWikificatorToToolbar($textarea)
 			})
-			.fail(function (jqXHR, textStatus, errorThrown) {
+			.fail(function () {
 				// Wikificator not loaded
 			})
 	}
 
 	function addWikificatorToToolbar($textarea) {
 		// Wait for toolbar readiness (like in edit-here-config.js)
-		var $wikiEditorUI = $textarea.closest('.wikiEditor-ui')
-		var toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length
+		const $wikiEditorUI = $textarea.closest('.wikiEditor-ui')
+		const toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length
 
 		if (toolbarReady) {
 			try {
-				var gadgetsTools = {
+				const gadgetsTools = {
 					wikificator: {
 						label: 'Викификатор — автоматический обработчик текста (Ctrl+Alt+W)',
 						type: 'button',
 						icon: 'https://upload.wikimedia.org/wikipedia/commons/0/06/Wikify-toolbutton.png',
 						action: {
 							type: 'callback',
-							execute: function () {
+							execute() {
 								if (typeof window.Wikify === 'function') {
 									window.Wikify($textarea[0])
 								} else {
@@ -517,10 +517,10 @@
 
 				// Remove CSS rule from styles
 				$('style').each(function () {
-					var $style = $(this)
-					var cssText = $style.text()
+					const $style = $(this)
+					const cssText = $style.text()
 					if (cssText.includes('.wikiEditor-ui .group-format') && cssText.includes('margin-left: 34px !important')) {
-						var newCssText = cssText.replace(
+						const newCssText = cssText.replace(
 							/\.wikiEditor-ui \.group-format\s*\{\s*margin-left:\s*34px\s*!important;\s*\}/g,
 							''
 						)
@@ -550,9 +550,9 @@
 		$textarea.on('keydown.wecm-tux', handleShortcut)
 
 		// Add to CodeMirror content if present
-		var cmWe = $textarea.data('codeMirrorEditor')
+		const cmWe = $textarea.data('codeMirrorEditor')
 		if (cmWe && cmWe.view && cmWe.view.dom) {
-			var $cmContent = $(cmWe.view.dom).find('.cm-content')
+			const $cmContent = $(cmWe.view.dom).find('.cm-content')
 			$cmContent.off('keydown.wecm-tux')
 			$cmContent.on('keydown.wecm-tux', handleShortcut)
 		}
@@ -593,18 +593,18 @@
 		}
 	}
 
-	function runWikificator(textareaElement) {
-		if (typeof window.Wikify === 'function') {
-			window.Wikify(textareaElement)
-			showNotification('Wikificator started', 'success')
-		} else {
-			showNotification('Wikificator unavailable', 'error')
-		}
-	}
+	// function _runWikificator(textareaElement) {
+	// 	if (typeof window.Wikify === 'function') {
+	// 		window.Wikify(textareaElement)
+	// 		showNotification('Wikificator started', 'success')
+	// 	} else {
+	// 		showNotification('Wikificator unavailable', 'error')
+	// 	}
+	// }
 
 	// Add CSS styles for proper WikiEditor and CodeMirror display
 	function addStyles() {
-		var styles = `
+		const styles = `
             /* Force show toolbar and WikiEditor tabs even for readonly/inactive CodeMirror */
             .wikiEditor-ui.ext-codemirror-readonly .wikiEditor-section-secondary,
             .wikiEditor-ui:not(.ext-codemirror-mediawiki) .wikiEditor-section-secondary,
@@ -669,24 +669,24 @@
             }
         `
 
-		var $style = $('<style>').text(styles)
+		const $style = $('<style>').text(styles)
 		$('head').append($style)
 	}
 
 	function cleanupPreviousEditors() {
 		// Clean up previous CodeMirror editors and observers
 		$('textarea.tux-textarea-translation').each(function () {
-			var $textarea = $(this)
+			const $textarea = $(this)
 
 			// Clean up resize observer
-			var resizeObserver = $textarea.data('wecm-tux-resize-observer')
+			const resizeObserver = $textarea.data('wecm-tux-resize-observer')
 			if (resizeObserver && typeof resizeObserver.disconnect === 'function') {
 				resizeObserver.disconnect()
 				$textarea.removeData('wecm-tux-resize-observer')
 			}
 
 			// Clean up mutation observer
-			var mutationObserver = $textarea.data('wecm-tux-mutation-observer-instance')
+			const mutationObserver = $textarea.data('wecm-tux-mutation-observer-instance')
 			if (mutationObserver && typeof mutationObserver.disconnect === 'function') {
 				mutationObserver.disconnect()
 				$textarea.removeData('wecm-tux-mutation-observer-instance')
@@ -697,9 +697,9 @@
 			$(window).off('resize.wecm-tux-resize')
 
 			// Remove CodeMirror editor event handlers
-			var cmWe = $textarea.data('codeMirrorEditor')
+			const cmWe = $textarea.data('codeMirrorEditor')
 			if (cmWe && cmWe.view && cmWe.view.dom) {
-				var $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
+				const $cmEditor = $(cmWe.view.dom).closest('.cm-editor')
 				if ($cmEditor.length) {
 					$cmEditor.off('input.wecm-tux-resize keyup.wecm-tux-resize')
 				}
@@ -745,16 +745,16 @@
 		})
 
 		// Add CSS rule back
-		var $existingStyle = $('style')
+		const $existingStyle = $('style')
 			.filter(function () {
 				return $(this).text().includes('wecm-tux-wikieditor')
 			})
 			.first()
 
 		if ($existingStyle.length) {
-			var cssText = $existingStyle.text()
+			const cssText = $existingStyle.text()
 			if (!cssText.includes('.wikiEditor-ui .group-format') || !cssText.includes('margin-left: 34px !important')) {
-				var newRule =
+				const newRule =
 					'\n            /* Temporarily move group-format */\n            .wikiEditor-ui .group-format {\n                margin-left: 34px !important;\n            }'
 				$existingStyle.text(cssText + newRule)
 			}
@@ -773,7 +773,7 @@
 				console.log('[edit-here] Global Ctrl+Enter handler fired')
 				e.preventDefault()
 				e.stopPropagation()
-				var $btn = $('button[value="save"], input[value="save"], .save-button')
+				const $btn = $('button[value="save"], input[value="save"], .save-button')
 				console.log(
 					'[edit-here] Save button:',
 					$btn[0],

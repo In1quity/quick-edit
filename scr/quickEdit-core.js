@@ -5,8 +5,8 @@
 // Extra functions and refactoring by [[meta:Iniquity]]
 
 ;(function () {
-	let mobile = mw.config.get('skin') === 'minerva'
-	let titleRegexp = new RegExp(
+	// const _mobile = mw.config.get('skin') === 'minerva'
+	const titleRegexp = new RegExp(
 		mw.config
 			.get('wgArticlePath')
 			.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -45,7 +45,7 @@
 			rvslots: 'main',
 			rvsection: sectionID
 		}).then(function (res) {
-			let rev = res.query.pages[res.query.pageids[0]].revisions[0]
+			const rev = res.query.pages[res.query.pageids[0]].revisions[0]
 
 			return {
 				start: res.curtimestamp,
@@ -107,7 +107,7 @@
 
 	// Parts taken from EditPage::extractSectionTitle and Parser::stripSectionName
 	function getSectionSummary(text) {
-		let match = text.match(/^(=+)(.+)\1\s*(\n|$)/)
+		const match = text.match(/^(=+)(.+)\1\s*(\n|$)/)
 
 		return !match
 			? ''
@@ -127,24 +127,24 @@
 	}
 
 	async function showEditor($element) {
-		let progress = new OO.ui.ProgressBarWidget()
+		const progress = new OO.ui.ProgressBarWidget()
 
 		// https://www.mediawiki.org/wiki/Heading_HTML_changes
 		// Cannot use .closest() because DiscussionTools nests an h2 within a .mw-heading
-		let heading = $element.parents(':header, .mw-heading').last()
+		const heading = $element.parents(':header, .mw-heading').last()
 
 		let matcher = heading.nextUntil.bind(heading)
 		let inserter = heading.after.bind(heading)
-		let targetEl = $element.siblings('.qe-target').last()
-		let titleMatch = targetEl.attr('href').match(titleRegexp)
-		let title = decodeURIComponent(titleMatch[1] || titleMatch[2])
-		let sectionID = /[?&]v?e?section=T?-?(\d*)/.exec(targetEl.attr('href'))[1]
+		const targetEl = $element.siblings('.qe-target').last()
+		const titleMatch = targetEl.attr('href').match(titleRegexp)
+		const title = decodeURIComponent(titleMatch[1] || titleMatch[2])
+		const sectionID = /[?&]v?e?section=T?-?(\d*)/.exec(targetEl.attr('href'))[1]
 
 		if (!heading.closest('.mw-parser-output').length) {
-			let $articleContent = $('#mw-content-text .mw-parser-output')
+			const $articleContent = $('#mw-content-text .mw-parser-output')
 
 			matcher = function (selector) {
-				let $child = $articleContent.children(selector).first()
+				const $child = $articleContent.children(selector).first()
 
 				if ($child.length) {
 					return $child.prevAll()
@@ -182,27 +182,27 @@
 					'summary-preview'
 				])
 
-				var start = r.start,
-					base = r.base,
-					full = r.full,
-					saving = false,
-					expanded = false,
-					remainderStart = full.match(/\n=+.+=+(?:\n|$)/),
-					part = remainderStart ? full.substring(0, remainderStart.index) : full,
-					remainder = remainderStart ? full.substring(remainderStart.index) : '',
-					level = 0,
-					editor
+				const start = r.start;
+				const base = r.base;
+				const full = r.full;
+				let saving = false;
+				let expanded = false;
+				const remainderStart = full.match(/\n=+.+=+(?:\n|$)/);
+				const part = remainderStart ? full.substring(0, remainderStart.index) : full;
+				const remainder = remainderStart ? full.substring(remainderStart.index) : '';
+				let level = 0;
+				let editor;
 
 				full.replace(/^(=+).+?(=+)(?:\n|$)/, function (m, a, b) {
 					level = Math.min(a.length, b.length)
 					return m
 				})
 
-				var levelMatch = 'h1'
-				for (var i = 2; i <= level; i++) levelMatch += ', h' + i + ':has(*), .mw-heading' + i
+				let levelMatch = 'h1'
+				for (let i = 2; i <= level; i++) levelMatch += ', h' + i + ':has(*), .mw-heading' + i
 
-				var partSection = matcher(':header:has(*), .mw-heading'),
-					fullSection = matcher(levelMatch),
+				const partSection = matcher(':header:has(*), .mw-heading');
+				const fullSection = matcher(levelMatch);
 					textarea = new OO.ui.MultilineTextInputWidget({
 						rows: 1,
 						maxRows: 20,
@@ -278,7 +278,7 @@
 				save.on('click', function () {
 					if (saving) return
 
-					var fullText = textarea.getValue() + (expanded ? '' : remainder)
+					const fullText = textarea.getValue() + (expanded ? '' : remainder)
 					saving = true
 					save.setLabel('Saving...')
 					compare.setDisabled(true)
@@ -288,7 +288,7 @@
 
 					api('postWithEditToken', {
 						action: 'edit',
-						title: title,
+						title,
 						section: sectionID,
 						summary: summary.getValue(),
 						text: fullText,
@@ -303,7 +303,7 @@
 								page: mw.config.get('wgPageName'),
 								prop: ['text', 'categorieshtml']
 							}).then(function (r) {
-								var contentText = $('#mw-content-text'),
+								const contentText = $('#mw-content-text'),
 									catLinks = $('#catlinks')
 
 								contentText.find('.mw-parser-output').replaceWith(r.parse.text['*'])
@@ -316,9 +316,9 @@
 								if (typeof textarea.$input.wikiEditor === 'function') {
 									try {
 										// Destroy CodeMirror first if it exists
-										var $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper')
+										const $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper')
 										if ($cmWrapper.length) {
-											var cmInstance = $cmWrapper.data('cmInstance')
+											const cmInstance = $cmWrapper.data('cmInstance')
 											if (cmInstance && typeof cmInstance.destroy === 'function') {
 												cmInstance.destroy()
 											}
@@ -365,9 +365,9 @@
 				})
 
 				preview.on('click', function () {
-					let summaryValue = summary.getValue()
+					const summaryValue = summary.getValue()
 					// Split summary into section and rest text
-					let sectionMatch = summaryValue.match(/^\/\*\s*([^*]+?)\s*\*\/(.*)$/)
+					const sectionMatch = summaryValue.match(/^\/\*\s*([^*]+?)\s*\*\/(.*)$/)
 					let summaryHtml = ''
 					if (sectionMatch) {
 						const section = sectionMatch[1].trim()
@@ -383,7 +383,7 @@
 						// Parse only rest text
 						const restParsePromise = api('post', {
 							action: 'parse',
-							title: title,
+							title,
 							prop: 'text',
 							pst: 'true',
 							disablelimitreport: 'true',
@@ -394,7 +394,7 @@
 						})
 						const mainPreviewPromise = api('post', {
 							action: 'parse',
-							title: title,
+							title,
 							prop: 'text',
 							pst: 'true',
 							disablelimitreport: 'true',
@@ -411,7 +411,7 @@
 									// jQuery preferred if available
 									try {
 										restHtml = $(restHtml).html()
-									} catch (e) {
+									} catch (_e) {
 										restHtml = restHtml
 											.replace(/^<div[^>]*>[\s\n\r]*<p>/, '<div>')
 											.replace(/<\/p>[\s\n\r]*<\/div>$/, '</div>')
@@ -437,7 +437,7 @@
 						// No pattern /* ... */ — parse as wikitext
 						const summaryParsePromise = api('post', {
 							action: 'parse',
-							title: title,
+							title,
 							prop: 'text',
 							pst: 'true',
 							disablelimitreport: 'true',
@@ -448,7 +448,7 @@
 						})
 						const mainPreviewPromise = api('post', {
 							action: 'parse',
-							title: title,
+							title,
 							prop: 'text',
 							pst: 'true',
 							disablelimitreport: 'true',
@@ -484,9 +484,9 @@
 					if (typeof textarea.$input.wikiEditor === 'function') {
 						try {
 							// Destroy CodeMirror first if it exists
-							var $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper')
+							const $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper')
 							if ($cmWrapper.length) {
-								var cmInstance = $cmWrapper.data('cmInstance')
+								const cmInstance = $cmWrapper.data('cmInstance')
 								if (cmInstance && typeof cmInstance.destroy === 'function') {
 									cmInstance.destroy()
 								}
@@ -517,12 +517,12 @@
 					}
 
 					// Step-by-step height debugging: find the first .ext-codemirror-wrapper on the page
-					var $wrapper = $('.ext-codemirror-wrapper').first()
+					const $wrapper = $('.ext-codemirror-wrapper').first()
 					setTimeout(function () {
-						var $textarea = $wrapper.find('textarea')
+						const $textarea = $wrapper.find('textarea')
 						if ($textarea.length) {
-							var height = $textarea.outerHeight()
-							var $nextDiv = $textarea.next('div')
+							const height = $textarea.outerHeight()
+							const $nextDiv = $textarea.next('div')
 							if ($nextDiv.length) {
 								$nextDiv.height(height)
 								$nextDiv.css('height', height + 'px')
@@ -630,7 +630,7 @@
 	//  FIXIT: It is necessary to rework it to call the standard MediaWiki interface, it can also be done in an iframe
 	function showEditConflict(editor, title, sectionID, text) {
 		return getPageInfo(title, sectionID).then(function (r) {
-			var textarea = new OO.ui.MultilineTextInputWidget({
+			const textarea = new OO.ui.MultilineTextInputWidget({
 					rows: 1,
 					maxRows: 20,
 					autosize: true,
@@ -650,7 +650,7 @@
 				textarea2.styleHeight = -1
 				textarea2.adjustSize(true)
 
-				var height = Math.max(textarea.$input.height(), textarea2.$input.height())
+				const height = Math.max(textarea.$input.height(), textarea2.$input.height())
 				textarea.$input.height(height)
 				textarea2.$input.height(height)
 			}

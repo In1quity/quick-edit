@@ -1,6 +1,6 @@
 ;(function () {
 	window.qeIntegrations = {
-		applyExternalIntegrations: function (textarea, summary) {
+		applyExternalIntegrations(textarea, summary) {
 			// --- summaryButtons ---
 			mw.loader.using(['mediawiki.ui.button', 'mediawiki.util']).then(function () {
 				summary.$input.attr('id', 'wpSummary')
@@ -29,21 +29,21 @@
 				'//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-urldecoder.js&action=raw&ctype=text/javascript'
 			)
 
-			var $input = textarea.$input
-			var $wikiEditorUI = $input.closest('.wikiEditor-ui')
-			var toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length
+			const $input = textarea.$input
+			const $wikiEditorUI = $input.closest('.wikiEditor-ui')
+			const toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length
 
 			// --- ProveIt ---
 			if (typeof $input.wikiEditor === 'function' && toolbarReady) {
 				try {
-					var gadgetsTools = {
+					const gadgetsTools = {
 						wikificator: {
 							label: 'Викификатор — автоматический обработчик текста (Ctrl+Alt+W)',
 							type: 'button',
 							icon: 'https://upload.wikimedia.org/wikipedia/commons/0/06/Wikify-toolbutton.png',
 							action: {
 								type: 'callback',
-								execute: function () {
+								execute() {
 									if (typeof window.Wikify === 'function') {
 										window.Wikify($input[0])
 									} else {
@@ -60,7 +60,7 @@
 							icon: 'https://upload.wikimedia.org/wikipedia/commons/0/01/Link_go_remake.png',
 							action: {
 								type: 'callback',
-								execute: function () {
+								execute() {
 									if (typeof window.urlDecoderRun === 'function') {
 										window.urlDecoderRun($input[0])
 									} else {
@@ -103,9 +103,9 @@
 				if (typeof mw !== 'undefined' && mw.hook) {
 					mw.hook('wikipage.editform').fire()
 				}
-				var proveItTries = 0
+				let proveItTries = 0
 				;(function waitForProveIt() {
-					var $wpTextbox1 = $('#wpTextbox1')
+					const $wpTextbox1 = $('#wpTextbox1')
 					if ($wpTextbox1.length && typeof $wpTextbox1.textSelection === 'function') {
 						if (window.ProveIt && typeof window.ProveIt.init === 'function') {
 							window.ProveIt.init()
@@ -123,7 +123,7 @@
 				window.ProveIt.init()
 			}
 			if (typeof mw !== 'undefined' && mw.loader && mw.loader.getState) {
-				var proveitState = mw.loader.getState('//www.mediawiki.org/w/load.php?modules=ext.gadget.Global-ProveIt')
+				const proveitState = mw.loader.getState('//www.mediawiki.org/w/load.php?modules=ext.gadget.Global-ProveIt')
 				if (proveitState !== 'ready') {
 					console.warn('[qe-config] ProveIt script is not loaded (state: ' + proveitState + ')')
 				}
@@ -134,7 +134,7 @@
 				}
 			}
 		},
-		onEditorClose: function () {
+		onEditorClose() {
 			$('#proveit').remove()
 		}
 	}

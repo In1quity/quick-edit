@@ -9,8 +9,8 @@
 ;(function () {
 	function addLinksToChildren($root) {
 		$root.find('#qe-editor, .qe-section').remove()
-		var mobile = mw.config.get('skin') === 'minerva'
-		var $editHereLink = $('<a>').addClass('qe-section qe-editlink').attr('href', '#')
+		const mobile = mw.config.get('skin') === 'minerva'
+		const $editHereLink = $('<a>').addClass('qe-section qe-editlink').attr('href', '#')
 		if (mobile) {
 			$editHereLink
 				.addClass('qe-icon qe-minerva-icon')
@@ -43,7 +43,7 @@
 		mw.hook('wikipage.content').add(addLinksToChildren)
 	})
 
-	var loaded = false
+	let loaded = false
 	$(document.body).on('click', '.qe-editlink', function (e) {
 		if (loaded) return
 		e.preventDefault()
@@ -61,7 +61,7 @@
 					$(e.target).trigger('click')
 				},
 				error => {
-					mw.log.error(error?.message)
+					mw.log.error(error && error.message)
 				}
 			)
 	})
