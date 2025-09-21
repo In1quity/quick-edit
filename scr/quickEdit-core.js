@@ -34,7 +34,7 @@
 	}
 
 	function getPageInfo(title, sectionID) {
-		qeLog('getPageInfo:request', { title: title, sectionID: sectionID })
+		qeLog('getPageInfo:request', { title, sectionID })
 		return api('get', {
 			action: 'query',
 			curtimestamp: 1,
@@ -55,12 +55,12 @@
 
 			const result = {
 				start: res.curtimestamp,
-				base: base,
-				full: full,
-				exists: exists
+				base,
+				full,
+				exists
 			}
 			qeLog('getPageInfo:response', {
-				exists: exists,
+				exists,
 				hasRev: !!rev,
 				fullLength: full ? full.length : 0
 			})
@@ -290,7 +290,7 @@
 		const title = decodeURIComponent(titleMatch[1] || titleMatch[2] || fallbackTitle)
 		const sectionMatch = /[?&]v?e?section=T?-?(\d*)/.exec(href) || []
 		const sectionID = sectionMatch[1] !== undefined && sectionMatch[1] !== '' ? sectionMatch[1] : '0'
-		qeLog('showEditor:target', { href: href, title: title, sectionID: sectionID })
+		qeLog('showEditor:target', { href, title, sectionID })
 
 		if (!heading.closest('.mw-parser-output').length) {
 			const $articleContent = $('#mw-content-text')
@@ -348,7 +348,6 @@
 				const part = isNewPage ? '' : remainderStart ? full.substring(0, remainderStart.index) : full
 				const remainder = isNewPage ? '' : remainderStart ? full.substring(remainderStart.index) : ''
 				let level = 0
-				let editor
 
 				full.replace(/^(=+).+?(=+)(?:\n|$)/, function (m, a, b) {
 					level = Math.min(a.length, b.length)
@@ -701,7 +700,7 @@
 					more.setDisabled(true)
 				})
 
-				editor = $('<div id="qe-editor">').append(
+				const editor = $('<div id="qe-editor">').append(
 					$('<div>')
 						.addClass('qe-editor-block qe-background-color-interactive qe-color-base qe-border-color-base')
 						.append(
