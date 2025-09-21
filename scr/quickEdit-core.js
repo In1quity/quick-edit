@@ -72,6 +72,139 @@
 		}
 	}
 
+	function qeDebugEnabled() {
+		try {
+			return (
+				Boolean(window.qeDebug) ||
+				(localStorage && localStorage.getItem && localStorage.getItem('qeDebug') === '1')
+			)
+		} catch (_e) {
+			return false
+		}
+	}
+
+	function qeLog() {
+		if (!qeDebugEnabled()) return
+		try {
+			console.log.apply(console, ['[qe]'].concat([].slice.call(arguments)))
+		} catch (_e) {}
+	}
+
+	function smoothScrollToElement(el, duration) {
+		const $el = el && el.jquery ? el : $(el)
+
+		if (!$el || !$el.length) return
+
+		const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0
+		const elementHeight = $el.outerHeight()
+		const offsetTop = $el.offset().top
+		const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0
+		const visibleTop = scrollTop
+		const visibleBottom = scrollTop + viewportHeight
+		const elementBottom = offsetTop + elementHeight
+		const fits = elementHeight <= viewportHeight
+		const fullyVisible = offsetTop >= visibleTop && elementBottom <= visibleBottom
+		qeLog('smoothScrollToElement:start', {
+			viewportHeight: viewportHeight,
+			elementHeight: elementHeight,
+			offsetTop: offsetTop,
+			scrollTop: scrollTop,
+			fits: fits,
+			fullyVisible: fullyVisible
+		})
+
+		// If fits and already fully visible, do not scroll
+		if (fits && fullyVisible) {
+			qeLog('smoothScrollToElement:skip (fits and visible)')
+			return Promise.resolve(false)
+		}
+
+		// Otherwise, bring editor to center; if taller than viewport, center visible window around it
+		const targetTop = Math.max(0, Math.round(offsetTop - (viewportHeight - Math.min(elementHeight, viewportHeight)) / 2))
+		const animDuration = typeof duration === 'number' ? duration : 400
+		qeLog('smoothScrollToElement:target', { targetTop: targetTop, duration: animDuration })
+
+		// Prefer jQuery animate for broader smooth-scroll support (as in common MediaWiki gadgets)
+		try {
+			const $doc = $('html, body')
+			if (typeof $doc.stop === 'function' && typeof $doc.animate === 'function') {
+				qeLog('smoothScrollToElement:path = jquery')
+				return new Promise(function (resolve) {
+					$doc.stop(true).animate({ scrollTop: targetTop }, animDuration, 'swing', function () {
+						resolve(true)
+					})
+				})
+			}
+		} catch (_e) {}
+
+		// Fallback to native smooth scrolling if supported
+		try {
+			qeLog('smoothScrollToElement:path = native')
+			window.scrollTo({ top: targetTop, behavior: 'smooth' })
+			return new Promise(function (resolve) {
+				setTimeout(function () {
+					resolve(true)
+				}, animDuration)
+			})
+		} catch (_e) {}
+
+		// rAF fallback for browsers without native smooth behavior
+		try {
+			qeLog('smoothScrollToElement:path = rAF')
+			return new Promise(function (resolve) {
+				const startY = window.pageYOffset || document.documentElement.scrollTop || 0
+				const change = targetTop - startY
+				let startTime = null
+
+				function easeInOutCubic(t) {
+					return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+				}
+
+				function step(timestamp) {
+					if (!startTime) startTime = timestamp
+					const elapsed = timestamp - startTime
+					const progress = Math.min(1, elapsed / animDuration)
+					const eased = easeInOutCubic(progress)
+					window.scrollTo(0, Math.round(startY + change * eased))
+					if (progress < 1) {
+						requestAnimationFrame(step)
+					} else {
+						qeLog('smoothScrollToElement:done')
+						resolve(true)
+					}
+				}
+
+				requestAnimationFrame(step)
+			})
+		} catch (_e) {
+			window.scrollTo(0, targetTop)
+			return Promise.resolve(true)
+		}
+	}
+
+	function focusWithoutScroll(element) {
+		if (!element) return
+
+		try {
+			// Save current scroll position
+			const x = window.pageXOffset || document.documentElement.scrollLeft || 0
+			const y = window.pageYOffset || document.documentElement.scrollTop || 0
+			qeLog('focusWithoutScroll:start', { x: x, y: y })
+
+			try {
+				// Modern browsers
+				element.focus({ preventScroll: true })
+			} catch (_e) {
+				// Fallback
+				element.focus()
+			}
+
+			// Restore scroll to avoid jump caused by focus
+			window.scrollTo(x, y)
+			qeLog('focusWithoutScroll:restore', { x: x, y: y })
+		} catch (_e) {}
+	}
+
 	function showCompare(editor, title, from, to) {
 		mw.loader.load('mediawiki.diff.styles')
 
@@ -570,6 +703,54 @@
 
 				inserter(editor)
 
+			// Smoothly scroll to the editor only if it does not fit the viewport
+			let didSmoothScroll = false
+			function maybeSmoothScroll() {
+				try {
+					const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0
+					const elementHeight = editor && editor.outerHeight ? editor.outerHeight() : 0
+					const offsetTop = editor && editor.offset ? editor.offset().top : 0
+					const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0
+					const visibleTop = scrollTop
+					const visibleBottom = scrollTop + viewportHeight
+					const elementBottom = offsetTop + elementHeight
+					const fits = elementHeight <= viewportHeight
+					const fullyVisible = offsetTop >= visibleTop && elementBottom <= visibleBottom
+					const needScroll = !(fits && fullyVisible)
+					qeLog('maybeSmoothScroll:check', {
+						viewportHeight: viewportHeight,
+						elementHeight: elementHeight,
+						offsetTop: offsetTop,
+						scrollTop: scrollTop,
+						fits: fits,
+						fullyVisible: fullyVisible,
+						needScroll: needScroll
+					})
+					if (!didSmoothScroll && needScroll) {
+						didSmoothScroll = true
+						qeLog('maybeSmoothScroll:run')
+						// Chain focusing after smooth scrolling completes to avoid jump
+						smoothScrollToElement(editor, 450).then(function () {
+							qeLog('maybeSmoothScroll:done')
+							if (textarea && textarea.$input && textarea.$input[0]) {
+								focusWithoutScroll(textarea.$input[0])
+							}
+						})
+					} else {
+						qeLog('maybeSmoothScroll:skip')
+					}
+				} catch (_e) {}
+			}
+			// Wait a frame to let layout settle, then smooth scroll if needed
+			requestAnimationFrame(function () {
+				setTimeout(maybeSmoothScroll, 0)
+			})
+			setTimeout(function () {
+				if (textarea && textarea.$input && textarea.$input[0]) {
+					focusWithoutScroll(textarea.$input[0])
+				}
+			}, 0)
+
 				// Initialize WikiEditor with CodeMirror for the OO.ui textarea
 				mw.loader
 					.using(['ext.wikiEditor', 'ext.CodeMirror.v6.WikiEditor', 'ext.CodeMirror.v6.mode.mediawiki'])
@@ -588,6 +769,19 @@
 								const mediawikiLang = require('ext.CodeMirror.v6.mode.mediawiki')
 								const cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang())
 								cmWe.initialize()
+								// After CodeMirror init, focus editor and ensure it's in view smoothly
+								try {
+									if (cmWe && cmWe.view && typeof cmWe.view.focus === 'function') {
+										// CodeMirror focus may scroll — avoid by restoring scroll later
+										const x = window.pageXOffset || document.documentElement.scrollLeft || 0
+										const y = window.pageYOffset || document.documentElement.scrollTop || 0
+										cmWe.view.focus()
+										window.scrollTo(x, y)
+									} else if (textarea && textarea.$input && textarea.$input[0]) {
+										focusWithoutScroll(textarea.$input[0])
+									}
+								} catch (_e) {}
+								maybeSmoothScroll()
 							} catch (e) {
 								console.error('[qe] Error initializing WikiEditor with CodeMirror:', e)
 							}
