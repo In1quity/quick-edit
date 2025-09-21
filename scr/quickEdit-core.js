@@ -75,8 +75,7 @@
 	function qeDebugEnabled() {
 		try {
 			return (
-				Boolean(window.qeDebug) ||
-				(localStorage && localStorage.getItem && localStorage.getItem('qeDebug') === '1')
+				Boolean(window.qeDebug) || (localStorage && localStorage.getItem && localStorage.getItem('qeDebug') === '1')
 			)
 		} catch (_e) {
 			return false
@@ -105,12 +104,12 @@
 		const fits = elementHeight <= viewportHeight
 		const fullyVisible = offsetTop >= visibleTop && elementBottom <= visibleBottom
 		qeLog('smoothScrollToElement:start', {
-			viewportHeight: viewportHeight,
-			elementHeight: elementHeight,
-			offsetTop: offsetTop,
-			scrollTop: scrollTop,
-			fits: fits,
-			fullyVisible: fullyVisible
+			viewportHeight,
+			elementHeight,
+			offsetTop,
+			scrollTop,
+			fits,
+			fullyVisible
 		})
 
 		// If fits and already fully visible, do not scroll
@@ -120,9 +119,12 @@
 		}
 
 		// Otherwise, bring editor to center; if taller than viewport, center visible window around it
-		const targetTop = Math.max(0, Math.round(offsetTop - (viewportHeight - Math.min(elementHeight, viewportHeight)) / 2))
+		const targetTop = Math.max(
+			0,
+			Math.round(offsetTop - (viewportHeight - Math.min(elementHeight, viewportHeight)) / 2)
+		)
 		const animDuration = typeof duration === 'number' ? duration : 400
-		qeLog('smoothScrollToElement:target', { targetTop: targetTop, duration: animDuration })
+		qeLog('smoothScrollToElement:target', { targetTop, duration: animDuration })
 
 		// Prefer jQuery animate for broader smooth-scroll support (as in common MediaWiki gadgets)
 		try {
@@ -189,7 +191,7 @@
 			// Save current scroll position
 			const x = window.pageXOffset || document.documentElement.scrollLeft || 0
 			const y = window.pageYOffset || document.documentElement.scrollTop || 0
-			qeLog('focusWithoutScroll:start', { x: x, y: y })
+			qeLog('focusWithoutScroll:start', { x, y })
 
 			try {
 				// Modern browsers
@@ -201,7 +203,7 @@
 
 			// Restore scroll to avoid jump caused by focus
 			window.scrollTo(x, y)
-			qeLog('focusWithoutScroll:restore', { x: x, y: y })
+			qeLog('focusWithoutScroll:restore', { x, y })
 		} catch (_e) {}
 	}
 
@@ -703,53 +705,53 @@
 
 				inserter(editor)
 
-			// Smoothly scroll to the editor only if it does not fit the viewport
-			let didSmoothScroll = false
-			function maybeSmoothScroll() {
-				try {
-					const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0
-					const elementHeight = editor && editor.outerHeight ? editor.outerHeight() : 0
-					const offsetTop = editor && editor.offset ? editor.offset().top : 0
-					const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0
-					const visibleTop = scrollTop
-					const visibleBottom = scrollTop + viewportHeight
-					const elementBottom = offsetTop + elementHeight
-					const fits = elementHeight <= viewportHeight
-					const fullyVisible = offsetTop >= visibleTop && elementBottom <= visibleBottom
-					const needScroll = !(fits && fullyVisible)
-					qeLog('maybeSmoothScroll:check', {
-						viewportHeight: viewportHeight,
-						elementHeight: elementHeight,
-						offsetTop: offsetTop,
-						scrollTop: scrollTop,
-						fits: fits,
-						fullyVisible: fullyVisible,
-						needScroll: needScroll
-					})
-					if (!didSmoothScroll && needScroll) {
-						didSmoothScroll = true
-						qeLog('maybeSmoothScroll:run')
-						// Chain focusing after smooth scrolling completes to avoid jump
-						smoothScrollToElement(editor, 450).then(function () {
-							qeLog('maybeSmoothScroll:done')
-							if (textarea && textarea.$input && textarea.$input[0]) {
-								focusWithoutScroll(textarea.$input[0])
-							}
+				// Smoothly scroll to the editor only if it does not fit the viewport
+				let didSmoothScroll = false
+				function maybeSmoothScroll() {
+					try {
+						const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0
+						const elementHeight = editor && editor.outerHeight ? editor.outerHeight() : 0
+						const offsetTop = editor && editor.offset ? editor.offset().top : 0
+						const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0
+						const visibleTop = scrollTop
+						const visibleBottom = scrollTop + viewportHeight
+						const elementBottom = offsetTop + elementHeight
+						const fits = elementHeight <= viewportHeight
+						const fullyVisible = offsetTop >= visibleTop && elementBottom <= visibleBottom
+						const needScroll = !(fits && fullyVisible)
+						qeLog('maybeSmoothScroll:check', {
+							viewportHeight,
+							elementHeight,
+							offsetTop,
+							scrollTop,
+							fits,
+							fullyVisible,
+							needScroll
 						})
-					} else {
-						qeLog('maybeSmoothScroll:skip')
-					}
-				} catch (_e) {}
-			}
-			// Wait a frame to let layout settle, then smooth scroll if needed
-			requestAnimationFrame(function () {
-				setTimeout(maybeSmoothScroll, 0)
-			})
-			setTimeout(function () {
-				if (textarea && textarea.$input && textarea.$input[0]) {
-					focusWithoutScroll(textarea.$input[0])
+						if (!didSmoothScroll && needScroll) {
+							didSmoothScroll = true
+							qeLog('maybeSmoothScroll:run')
+							// Chain focusing after smooth scrolling completes to avoid jump
+							smoothScrollToElement(editor, 450).then(function () {
+								qeLog('maybeSmoothScroll:done')
+								if (textarea && textarea.$input && textarea.$input[0]) {
+									focusWithoutScroll(textarea.$input[0])
+								}
+							})
+						} else {
+							qeLog('maybeSmoothScroll:skip')
+						}
+					} catch (_e) {}
 				}
-			}, 0)
+				// Wait a frame to let layout settle, then smooth scroll if needed
+				requestAnimationFrame(function () {
+					setTimeout(maybeSmoothScroll, 0)
+				})
+				setTimeout(function () {
+					if (textarea && textarea.$input && textarea.$input[0]) {
+						focusWithoutScroll(textarea.$input[0])
+					}
+				}, 0)
 
 				// Initialize WikiEditor with CodeMirror for the OO.ui textarea
 				mw.loader
