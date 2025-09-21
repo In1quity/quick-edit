@@ -34,6 +34,7 @@
 	}
 
 	function getPageInfo(title, sectionID) {
+		qeLog('getPageInfo:request', { title: title, sectionID: sectionID })
 		return api('get', {
 			action: 'query',
 			curtimestamp: 1,
@@ -44,13 +45,26 @@
 			rvslots: 'main',
 			rvsection: sectionID
 		}).then(function (res) {
-			const rev = res.query.pages[res.query.pageids[0]].revisions[0]
+			const pageId = res && res.query && res.query.pageids && res.query.pageids[0]
+			const page = pageId && res.query.pages && res.query.pages[pageId]
+			const rev = page && page.revisions && page.revisions[0]
+			const exists = !!(page && !page.missing && page.revisions && page.revisions.length)
 
-			return {
+			const full = rev && rev.slots && rev.slots.main ? rev.slots.main['*'] : ''
+			const base = (rev && rev.timestamp) || res.curtimestamp
+
+			const result = {
 				start: res.curtimestamp,
-				base: rev.timestamp,
-				full: rev.slots.main['*']
+				base: base,
+				full: full,
+				exists: exists
 			}
+			qeLog('getPageInfo:response', {
+				exists: exists,
+				hasRev: !!rev,
+				fullLength: full ? full.length : 0
+			})
+			return result
 		})
 	}
 
@@ -270,12 +284,17 @@
 		let matcher = heading.nextUntil.bind(heading)
 		let inserter = heading.after.bind(heading)
 		const targetEl = $element.siblings('.qe-target').last()
-		const titleMatch = targetEl.attr('href').match(titleRegexp)
-		const title = decodeURIComponent(titleMatch[1] || titleMatch[2])
-		const sectionID = /[?&]v?e?section=T?-?(\d*)/.exec(targetEl.attr('href'))[1]
+		const href = (targetEl && targetEl.attr && targetEl.attr('href')) || ''
+		const titleMatch = (href && href.match && href.match(titleRegexp)) || []
+		const fallbackTitle = mw.config.get('wgPageName')
+		const title = decodeURIComponent(titleMatch[1] || titleMatch[2] || fallbackTitle)
+		const sectionMatch = /[?&]v?e?section=T?-?(\d*)/.exec(href) || []
+		const sectionID = sectionMatch[1] !== undefined && sectionMatch[1] !== '' ? sectionMatch[1] : '0'
+		qeLog('showEditor:target', { href: href, title: title, sectionID: sectionID })
 
 		if (!heading.closest('.mw-parser-output').length) {
-			const $articleContent = $('#mw-content-text .mw-parser-output')
+			const $articleContent = $('#mw-content-text')
+			qeLog('showEditor:container', { mwContentText: $articleContent.length })
 
 			matcher = function (selector) {
 				const $child = $articleContent.children(selector).first()
@@ -289,14 +308,17 @@
 		}
 
 		inserter(progress.$element.addClass('qe-progress-bar'))
+		qeLog('showEditor:progress-inserted')
 
 		$element.addClass('qe-loading')
 		$('.qe-hide').removeClass('qe-hide')
 		$('.qe-heading').removeClass('qe-heading')
 		$('#qe-editor').remove()
 
+		qeLog('showEditor:fetching')
 		getPageInfo(title, sectionID).then(
 			async function (r) {
+				qeLog('showEditor:received', { exists: r && r.exists, fullLength: r && r.full ? r.full.length : 0 })
 				await new mw.Api().loadMessages([
 					'publishchanges',
 					'tooltip-publish',
@@ -319,11 +341,12 @@
 				const start = r.start
 				const base = r.base
 				const full = r.full
+				const isNewPage = !r.exists
 				let saving = false
 				let expanded = false
 				const remainderStart = full.match(/\n=+.+=+(?:\n|$)/)
-				const part = remainderStart ? full.substring(0, remainderStart.index) : full
-				const remainder = remainderStart ? full.substring(remainderStart.index) : ''
+				const part = isNewPage ? '' : remainderStart ? full.substring(0, remainderStart.index) : full
+				const remainder = isNewPage ? '' : remainderStart ? full.substring(remainderStart.index) : ''
 				let level = 0
 				let editor
 
@@ -344,7 +367,7 @@
 					value: part
 				})),
 					(summary = new OO.ui.TextInputWidget({
-						value: getSectionSummary(part)
+						value: isNewPage ? '' : getSectionSummary(part)
 					})),
 					(minor = new OO.ui.CheckboxInputWidget({
 						accessKey: 'i'
@@ -395,7 +418,7 @@
 						items: [save, preview, compare, cancel]
 					})))
 
-				if (part != full) {
+				if (!isNewPage && part != full) {
 					buttons.addItems([more], 3)
 				}
 
@@ -423,13 +446,14 @@
 					api('postWithEditToken', {
 						action: 'edit',
 						title,
-						section: sectionID,
+						section: isNewPage ? undefined : sectionID,
 						summary: summary.getValue(),
 						text: fullText,
 						minor: minor.isSelected() ? true : undefined,
 						notminor: minor.isSelected() ? undefined : true,
 						starttimestamp: start,
-						basetimestamp: base
+						basetimestamp: base,
+						createonly: isNewPage ? true : undefined
 					}).then(
 						function () {
 							api('get', {
@@ -440,11 +464,19 @@
 								const contentText = $('#mw-content-text'),
 									catLinks = $('#catlinks')
 
-								contentText.find('.mw-parser-output').replaceWith(r.parse.text['*'])
+								// If the page existed, replace only the parser output; for new pages, replace entire #mw-content-text
+								const $parserOutput = contentText.find('.mw-parser-output')
+								if ($parserOutput.length) {
+									$parserOutput.replaceWith(r.parse.text['*'])
+								} else {
+									contentText.html(r.parse.text['*'])
+								}
 								mw.hook('wikipage.content').fire(contentText)
 
-								catLinks.replaceWith(r.parse.categorieshtml['*'])
-								mw.hook('wikipage.categories').fire(catLinks)
+								if (catLinks.length) {
+									catLinks.replaceWith(r.parse.categorieshtml['*'])
+									mw.hook('wikipage.categories').fire($('#catlinks'))
+								}
 
 								// Clean up WikiEditor and CodeMirror after successful save
 								if (typeof textarea.$input.wikiEditor === 'function') {
@@ -704,6 +736,7 @@
 				)
 
 				inserter(editor)
+				qeLog('showEditor:inserted')
 
 				// Smoothly scroll to the editor only if it does not fit the viewport
 				let didSmoothScroll = false
