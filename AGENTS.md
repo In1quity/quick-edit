@@ -10,4 +10,4 @@ Quick Edit is a **client-side MediaWiki gadget** (lazy loader + OOUI editor core
 - **`npm run build` runs `npm run lint` first** via the `prebuild` hook, then Vite production build (`dist/quickEdit.js`, `dist/quickEdit-core.js`, `dist/quickEdit-core.css`).
 - **Node >= 22 is required** (`engines`). Formatting is enforced by ESLint `@stylistic` (tabs, LF, single quotes, semicolons) and Stylelint, **not Prettier** — run `npm run lint:fix` before `npm run lint`.
 - **`dist/` and `node_modules/` are gitignored**; build artifacts are produced on demand and published on-wiki, not committed.
-- **GitLab is primary** (`origin`). GitHub (`github` remote) is a mirror used for CI.
+- **GitLab is primary** (`origin`). GitHub (`github` remote) is a mirror used for CI and `v*` GitHub Releases.

@@ -40,7 +40,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 - **ESLint** (`@stylistic`) — formatting and JS rules
 - **Stylelint** — CSS in `css/`
 - **Husky** + **lint-staged** — pre-commit / pre-push gates
-- **GitHub Actions** — lint + build on `master` / PRs
+- **GitHub Actions** — lint + build on `master` / PRs; release assets on `v*` tags
 
 ## Code style
 
@@ -58,6 +58,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 ## CI
 
 - `.github/workflows/ci.yml` — `npm ci`, lint, build, artifact presence check (`dist/quickEdit.js`, `dist/quickEdit-core.js`, `dist/quickEdit-core.css`)
+- `.github/workflows/deploy.yml` — on `v*` tags: build and attach `dist/` assets to the GitHub Release
 
 ## Repository
 
@@ -65,7 +66,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 - Primary: [GitLab](https://gitlab.wikimedia.org/iniquity/quick-edit)
 - Issues & merge requests: [GitLab](https://gitlab.wikimedia.org/iniquity/quick-edit/-/issues)
-- Mirror: [GitHub](https://github.com/In1quity/quick-edit) (CI also runs here)
+- Mirror: [GitHub](https://github.com/In1quity/quick-edit) (CI and `v*` releases also run here)
 
 ## License
 

@@ -43,6 +43,8 @@ git config core.autocrlf false
 
 **CI** — `.github/workflows/ci.yml`: Node 22, `npm ci`, lint, build, check `dist/quickEdit.js`, `dist/quickEdit-core.js`, and `dist/quickEdit-core.css`.
 
+**Deploy** — `.github/workflows/deploy.yml`: on `v*` tags, build and attach loader, core, and CSS to the GitHub Release.
+
 ## Workflow
 
 1. Before committing: Husky runs lint-staged
@@ -60,3 +62,5 @@ git config core.autocrlf false
 | `package.json` | Scripts, engines, lint-staged |
 | `.gitattributes` | LF line endings |
 | `.github/workflows/ci.yml` | CI |
+| `.github/workflows/deploy.yml` | GitHub Release on `v*` tags |
+| `.github/release.yml` | Auto-generated release note categories |
