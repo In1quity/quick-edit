@@ -51,6 +51,19 @@ git config core.autocrlf false
 2. Manual quality pass: `npm run lint:fix` then `npm run lint`
 3. Build: `npm run build`
 
+## Deploying on wiki
+
+Quick Edit is tested end-to-end only on a live MediaWiki wiki.
+
+After `npm run build`:
+
+1. Copy `dist/quickEdit.js` to your on-wiki loader page (for example `User:Iniquity/quickEdit.js`).
+2. Copy `dist/quickEdit-core.js` to `User:Iniquity/quickEdit-core.js`.
+3. Copy `dist/quickEdit-core.css` to `User:Iniquity/quickEdit-core.css`.
+
+The loader in `scr/quickEdit.js` references `quickEdit-core.js` and `quickEdit-core.css` directly from wiki pages.
+If you use integrations from `config/quickEdit-config.js` or `extra/translateEditor.js`, publish them separately.
+
 ## Configuration files
 
 | File | Role |
@@ -63,4 +76,5 @@ git config core.autocrlf false
 | `.gitattributes` | LF line endings |
 | `.github/workflows/ci.yml` | CI |
 | `.github/workflows/deploy.yml` | GitHub Release on `v*` tags |
+| `.github/scripts/extract_tag_message.sh` | Helper for release preface generation |
 | `.github/release.yml` | Auto-generated release note categories |

@@ -12,6 +12,17 @@ A MediaWiki gadget for quick editing of page sections.
 - Preview and diff functionality
 - Support for edit conflicts resolution
 
+## Project layout
+
+- `scr/quickEdit.js` — lazy loader used on-wiki
+- `scr/quickEdit-core.js` — core inline editor logic
+- `css/quickEdit-core.css` — styles for the editor UI
+- `config/quickEdit-config.js` — optional `window.qeIntegrations` for extra wiki gadgets
+- `extra/translateEditor.js` — optional integration script for Translate extension pages
+
+`npm run build` only produces `dist/quickEdit.js`, `dist/quickEdit-core.js`, and `dist/quickEdit-core.css`.
+Files in `config/` and `extra/` are not bundled by Vite and should be deployed separately when used.
+
 ## Installation
 
 On-wiki loader: [User:Iniquity/quickEdit.js](https://www.mediawiki.org/wiki/User:Iniquity/quickEdit.js)
