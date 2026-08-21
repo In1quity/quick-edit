@@ -1,0 +1,32 @@
+---
+globs:
+  - scr/**/*.js
+  - extra/**/*.js
+  - config/**/*.js
+  - css/**/*.css
+  - eslint.config.js
+description: Quick Edit code formatting and style
+---
+
+# Code Formatting Rules
+
+Follow the repository ESLint flat config and Stylelint. Keep formatting consistent across `scr/`, `extra/`, `config/`, and `css/`.
+
+## Core Style
+
+- Use tabs for indentation.
+- Use single quotes.
+- Use semicolons.
+- Use Unix line endings (LF).
+- Keep brace style as 1tbs.
+
+## MediaWiki Context
+
+- This is a Wikimedia/MediaWiki gadget project.
+- Allowed globals include `mw`, `$`, `jQuery`, and `OO`.
+- Keep compatibility with ES2021 (current ESLint parser level).
+
+## Linting Workflow
+
+1. `npm run lint:fix`
+2. `npm run lint`

@@ -2,6 +2,8 @@
 
 A MediaWiki gadget for quick editing of page sections.
 
+**Product docs:** [Quick Edit on mediawiki.org](https://www.mediawiki.org/wiki/Quick_Edit)
+
 ## Features
 
 - Quick edit links for page sections
@@ -12,19 +14,64 @@ A MediaWiki gadget for quick editing of page sections.
 
 ## Installation
 
+On-wiki loader: [User:Iniquity/quickEdit.js](https://www.mediawiki.org/wiki/User:Iniquity/quickEdit.js)
+
+Local setup:
+
 1. Clone this repository
 2. Install dependencies: `npm install`
-3. Build the project: `npm run build`
+3. Build: `npm run build`
+
+Requires **Node.js 22+**.
 
 ## Development
 
-- `npm run lint` - Run ESLint
-- `npm run lint:fix` - Fix ESLint errors automatically
-- `npm run format` - Format code with Prettier
-- `npm run build` - Build the project
-- `npm run dev` - Build and watch for changes
+See [DEVELOPMENT.md](DEVELOPMENT.md).
+
+| Command | Description |
+| --- | --- |
+| `npm run lint` | ESLint + Stylelint |
+| `npm run lint:fix` | Auto-fix lint issues |
+| `npm run build` | Lint, then Babel-compile `scr/` to `dist/` |
+| `npm run dev` | Babel watch (`scr/` → `dist/`) |
+
+## Code quality
+
+- **ESLint** (`@stylistic`) — formatting and JS rules
+- **Stylelint** — CSS in `css/`
+- **Husky** + **lint-staged** — pre-commit / pre-push gates
+- **GitHub Actions** — lint + build on `master` / PRs
+
+## Code style
+
+- Indentation: tabs
+- Quotes: single
+- Semicolons: required
+- Line endings: LF (`.gitattributes`)
+- Source of truth: `eslint.config.js` (not Prettier)
+
+## Git hooks
+
+- **pre-commit** — ESLint on staged `*.js`, Stylelint on staged `*.css`
+- **pre-push** — full `npm run lint`
+
+## CI
+
+- `.github/workflows/ci.yml` — `npm ci`, lint, build, artifact presence check (`dist/quickEdit.js`, `dist/quickEdit-core.js`)
+
+## Repository
+
+**GitLab is the primary repository.**
+
+- Primary: [GitLab](https://gitlab.wikimedia.org/iniquity/quick-edit)
+- Issues & merge requests: [GitLab](https://gitlab.wikimedia.org/iniquity/quick-edit/-/issues)
+- Mirror: [GitHub](https://github.com/In1quity/quick-edit) (CI also runs here)
 
 ## License
 
 This project is licensed under the Creative Commons Attribution-ShareAlike 3.0 Unported License.
 See [LICENSE](LICENSE) file for details.
+
+## Authors
+
+Based on [en:w:User:BrandonXLF/QuickEdit](https://en.wikipedia.org/wiki/User:BrandonXLF/QuickEdit) by BrandonXLF, with changes from [meta:User:Jack who built the house/editHere.js](https://meta.wikimedia.org/wiki/User:Jack_who_built_the_house/editHere.js). Extra functions and refactoring by [Iniquity](https://www.mediawiki.org/wiki/User:Iniquity).

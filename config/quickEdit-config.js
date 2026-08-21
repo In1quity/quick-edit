@@ -1,37 +1,37 @@
-;(function () {
+;(function() {
 	window.qeIntegrations = {
 		applyExternalIntegrations(textarea, summary) {
 			// --- summaryButtons ---
-			mw.loader.using(['mediawiki.ui.button', 'mediawiki.util']).then(function () {
-				summary.$input.attr('id', 'wpSummary')
+			mw.loader.using([ 'mediawiki.ui.button', 'mediawiki.util' ]).then(function() {
+				summary.$input.attr('id', 'wpSummary');
 				mw.loader.load(
 					'//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.css&action=raw&ctype=text/css',
 					'text/css'
-				)
+				);
 				$.getScript(
 					'//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-summaryButtons.js&action=raw&ctype=text/javascript',
-					function () {
+					function() {
 						if (typeof window.initSummaryButtons === 'function') {
-							window.initSummaryButtons('classic')
+							window.initSummaryButtons('classic');
 						} else {
-							console.warn('[qe-config] summaryButtons: initSummaryButtons not found')
+							console.warn('[qe-config] summaryButtons: initSummaryButtons not found');
 						}
 					}
-				)
-			})
+				);
+			});
 
 			// --- Wikificator and URLDecoder ---
 			// Explicitly load gadgets via ResourceLoader
 			mw.loader.load(
 				'//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-wikificator.js&action=raw&ctype=text/javascript'
-			)
+			);
 			mw.loader.load(
 				'//ru.wikipedia.org/w/index.php?title=MediaWiki:Gadget-urldecoder.js&action=raw&ctype=text/javascript'
-			)
+			);
 
-			const $input = textarea.$input
-			const $wikiEditorUI = $input.closest('.wikiEditor-ui')
-			const toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length
+			const $input = textarea.$input;
+			const $wikiEditorUI = $input.closest('.wikiEditor-ui');
+			const toolbarReady = $wikiEditorUI.length && $wikiEditorUI.find('.toolbar').length;
 
 			// --- ProveIt ---
 			if (typeof $input.wikiEditor === 'function' && toolbarReady) {
@@ -45,14 +45,14 @@
 								type: 'callback',
 								execute() {
 									if (typeof window.Wikify === 'function') {
-										window.Wikify($input[0])
+										window.Wikify($input[0]);
 									} else {
-										console.warn('[qe-config] Wikify not found')
+										console.warn('[qe-config] Wikify not found');
 									}
 								}
 							}
 						}
-					}
+					};
 					if (mw.user.options && mw.user.options.get && mw.user.options.get('gadget-urldecoder')) {
 						gadgetsTools.urlDecoder = {
 							label: 'Раскодировать URL перед курсором или все URL в выделенном тексте',
@@ -62,13 +62,13 @@
 								type: 'callback',
 								execute() {
 									if (typeof window.urlDecoderRun === 'function') {
-										window.urlDecoderRun($input[0])
+										window.urlDecoderRun($input[0]);
 									} else {
-										console.warn('[qe-config] urlDecoderRun not found')
+										console.warn('[qe-config] urlDecoderRun not found');
 									}
 								}
 							}
-						}
+						};
 					}
 					$input.wikiEditor('addToToolbar', {
 						section: 'main',
@@ -77,65 +77,65 @@
 								tools: gadgetsTools
 							}
 						}
-					})
-					$wikiEditorUI.find('.group-gadgets').insertBefore($wikiEditorUI.find('.section-main .group-format'))
-					$input.on('keydown', function (e) {
-						const isCmdModifierPressed = $.client.profile().platform === 'mac' ? e.metaKey : e.ctrlKey
+					});
+					$wikiEditorUI.find('.group-gadgets').insertBefore($wikiEditorUI.find('.section-main .group-format'));
+					$input.on('keydown', function(e) {
+						const isCmdModifierPressed = $.client.profile().platform === 'mac' ? e.metaKey : e.ctrlKey;
 						if (isCmdModifierPressed && !e.shiftKey && e.altKey && e.keyCode === 87) {
 							if (typeof window.Wikify === 'function') {
-								window.Wikify($input[0])
+								window.Wikify($input[0]);
 							} else {
-								console.warn('[qe-config] Wikify not found')
+								console.warn('[qe-config] Wikify not found');
 							}
 						}
-					})
+					});
 				} catch (e) {
-					console.error('Error integrating Wikificator/URLDecoder/ProveIt:', e)
+					console.error('Error integrating Wikificator/URLDecoder/ProveIt:', e);
 				}
 			} else {
-				console.warn('[qe-config] Toolbar not ready or wikiEditor not a function', { $input, toolbarReady })
+				console.warn('[qe-config] Toolbar not ready or wikiEditor not a function', { $input, toolbarReady });
 			}
 
 			// --- ProveIt ---
 			if (typeof textarea !== 'undefined' && textarea.$input) {
-				textarea.$input.attr('id', 'wpTextbox1')
+				textarea.$input.attr('id', 'wpTextbox1');
 				// Force the hook to fire so that ProveIt initializes
 				if (typeof mw !== 'undefined' && mw.hook) {
-					mw.hook('wikipage.editform').fire()
+					mw.hook('wikipage.editform').fire();
 				}
 				let proveItTries = 0
 				;(function waitForProveIt() {
-					const $wpTextbox1 = $('#wpTextbox1')
+					const $wpTextbox1 = $('#wpTextbox1');
 					if ($wpTextbox1.length && typeof $wpTextbox1.textSelection === 'function') {
 						if (window.ProveIt && typeof window.ProveIt.init === 'function') {
-							window.ProveIt.init()
+							window.ProveIt.init();
 						} else {
 							if (proveItTries < 30) {
 								// wait up to 3 seconds
-								proveItTries++
-								setTimeout(waitForProveIt, 100)
+								proveItTries++;
+								setTimeout(waitForProveIt, 100);
 							}
 						}
 					}
-				})()
+				})();
 			}
 			if (window.ProveIt && typeof window.ProveIt.init === 'function') {
-				window.ProveIt.init()
+				window.ProveIt.init();
 			}
 			if (typeof mw !== 'undefined' && mw.loader && mw.loader.getState) {
-				const proveitState = mw.loader.getState('//www.mediawiki.org/w/load.php?modules=ext.gadget.Global-ProveIt')
+				const proveitState = mw.loader.getState('//www.mediawiki.org/w/load.php?modules=ext.gadget.Global-ProveIt');
 				if (proveitState !== 'ready') {
-					console.warn('[qe-config] ProveIt script is not loaded (state: ' + proveitState + ')')
+					console.warn('[qe-config] ProveIt script is not loaded (state: ' + proveitState + ')');
 				}
 			}
 			if (window.ProveIt) {
 				if (typeof window.ProveIt.init === 'function') {
-					window.ProveIt.init()
+					window.ProveIt.init();
 				}
 			}
 		},
 		onEditorClose() {
-			$('#proveit').remove()
+			$('#proveit').remove();
 		}
-	}
-})()
+	};
+})();

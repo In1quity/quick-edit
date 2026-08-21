@@ -1,40 +1,67 @@
 {
 	"name": "Quick Edit",
 	"version": "1.0.0",
+	"description": "A MediaWiki gadget for quick editing of page sections",
+	"main": "scr/quickEdit.js",
+	"browser": "scr/quickEdit.js",
 	"type": "module",
-	"main": "edit-here-loader.js",
+	"engines": {
+		"node": ">=22.0.0"
+	},
 	"scripts": {
-		"test": "echo \"Error: no test specified\" && exit 1",
-		"lint": "eslint . --ext .js",
-		"lint:fix": "eslint . --ext .js --fix",
-		"format": "prettier --write .",
-		"format:check": "prettier --check .",
+		"lint:eslint": "eslint .",
+		"lint:stylelint": "stylelint \"css/**/*.css\" --allow-empty-input",
+		"lint": "npm run lint:eslint && npm run lint:stylelint",
+		"lint:fix": "eslint . --fix && stylelint \"css/**/*.css\" --fix --allow-empty-input",
 		"build": "babel scr/ --out-dir dist/ --copy-files",
 		"dev": "babel scr/ --out-dir dist/ --copy-files --watch",
-		"prepare": "husky install"
+		"prebuild": "npm run lint",
+		"prepare": "husky"
 	},
-	"keywords": [],
-	"author": "",
+	"keywords": [
+		"mediawiki",
+		"gadget",
+		"quick-edit"
+	],
+	"homepage": "https://www.mediawiki.org/wiki/Quick_Edit",
+	"documentation": "https://www.mediawiki.org/wiki/Quick_Edit",
+	"bugs": {
+		"url": "https://gitlab.wikimedia.org/iniquity/quick-edit/-/issues"
+	},
+	"author": {
+		"name": "Iniquity",
+		"url": "https://www.mediawiki.org/wiki/User:Iniquity"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/In1quity/quick-edit.git",
+		"directory": "."
+	},
 	"license": "CC-BY-SA-3.0",
-	"description": "",
 	"devDependencies": {
 		"@babel/cli": "^7.28.3",
 		"@babel/core": "^7.25.0",
 		"@babel/preset-env": "^7.25.0",
+		"@eslint/json": "^1.0.0",
+		"@eslint/markdown": "^7.5.1",
+		"@stylistic/eslint-plugin": "^5.8.0",
 		"eslint": "^9.35.0",
-		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-es-x": "^9.4.0",
+		"eslint-plugin-jsdoc": "^62.5.4",
+		"eslint-plugin-jsonc": "^2.21.1",
+		"eslint-plugin-security": "^3.0.1",
+		"eslint-plugin-unicorn": "^63.0.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^16.1.6",
-		"prettier": "^3.6.2",
-		"puppeteer": "^24.20.0"
+		"stylelint": "^17.2.0",
+		"stylelint-config-standard": "^40.0.0"
 	},
 	"lint-staged": {
 		"*.js": [
-			"eslint --fix",
-			"prettier --write"
+			"eslint --fix"
 		],
-		"*.{css,json,md}": [
-			"prettier --write"
+		"*.css": [
+			"stylelint --fix --allow-empty-input"
 		]
 	}
 }

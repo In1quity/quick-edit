@@ -112,11 +112,11 @@
 }
 
 .qe-minerva-icon.qe-minerva-icon:hover {
-	background-color: var(--background-color-button-quiet--hover, rgba(0, 24, 73, 0.027));
+	background-color: var(--background-color-button-quiet--hover, rgb(0 24 73 / 2.7%));
 }
 
 .qe-minerva-icon.qe-minerva-icon:active {
-	background-color: var(--background-color-button-quiet--active, rgba(0, 24, 73, 0.082));
+	background-color: var(--background-color-button-quiet--active, rgb(0 24 73 / 8.2%));
 	border-color: var(--border-color-interactive, #72777d);
 }
 
@@ -139,16 +139,10 @@
 	display: block !important;
 }
 
-#qe-editor
-	.wikiEditor-ui:not(.ext-codemirror-mediawiki)
-	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(
-		.group-codemirror-search
-	),
-#qe-editor
-	.wikiEditor-ui.ext-codemirror-readonly
-	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(
-		.group-codemirror-search
-	) {
+#qe-editor .wikiEditor-ui:not(.ext-codemirror-mediawiki)
+	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(.group-codemirror-search),
+#qe-editor .wikiEditor-ui.ext-codemirror-readonly
+	.group:not(.group-codemirror):not(.group-codemirror-format):not(.group-codemirror-preferences):not(.group-codemirror-search) {
 	display: flex;
 }
 
@@ -160,6 +154,7 @@
 #qe-editor .cm-editor {
 	min-height: 200px;
 }
+
 #qe-editor .cm-editor {
 	background-color: var(--background-color-base, #fff);
 }

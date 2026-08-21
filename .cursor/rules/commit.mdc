@@ -1,0 +1,52 @@
+---
+description: Conventional commit format and commit checklist
+alwaysApply: false
+---
+
+# Git Commit Rules
+
+Use this rule when the user explicitly requests commit/push work.
+
+Spec: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+
+## Commit Message Format
+
+```
+type(scope): description
+
+[optional body]
+
+[optional footer(s)]
+```
+
+- **type**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+- **scope**: optional noun (e.g. `loader`, `editor`, `css`)
+- **description**: short summary; imperative mood, lowercase, no trailing period
+
+## Line Length
+
+- **Subject**: 50 characters or less.
+- **Body**: wrap at 72 characters.
+
+## Examples
+
+```
+feat(loader): drop section separator span
+fix(editor): load CodeMirror without v6 prefix
+docs(readme): document gitlab as primary remote
+```
+
+## Quality Gates Before Commit
+
+1. Run `npm run lint`.
+2. Stage only relevant files.
+3. One logical change per commit.
+4. Subject: imperative, lowercase, no period, ≤50 chars.
+
+## Branch Naming (if creating branches)
+
+- `feature/description`
+- `fix/description`
+- `docs/description`
+- `refactor/description`
+- `chore/description`

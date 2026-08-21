@@ -1,0 +1,21 @@
+---
+description: ESLint autofix-first workflow for JS and CSS changes
+alwaysApply: true
+---
+
+# ESLint Auto-fix Rule
+
+Run `npm run lint:fix` first when updating JS/CSS or lint configuration in this repository.
+
+## Priority Order
+
+1. Run `npm run lint:fix`.
+2. Fix remaining issues manually.
+3. Run `npm run lint` and ensure there are no errors.
+
+## Project Notes
+
+- This project uses tabs for indentation.
+- JS sources live in `scr/`, `extra/`, and `config/`.
+- CSS lives in `css/`.
+- Formatting is enforced by ESLint (`@stylistic`) and Stylelint, not Prettier.
