@@ -1,9 +1,3 @@
-// Quick Edit gadget
-// Edit sections of a page without leaving the article
-// Based on [[:en:w:User:BrandonXLF/QuickEdit]] by [[:en:w:User:BrandonXLF]]
-// Some changes from [[meta:User:Jack who built the house/editHere.js]] by [[meta:User:Jack who built the house]]
-// Extra functions and refactoring by [[meta:Iniquity]]
-
 ;(function() {
 	const titleRegexp = new RegExp(
 		mw.config
@@ -358,8 +352,9 @@
 				for (let i = 2; i <= level; i++) levelMatch += ', h' + i + ':has(*), .mw-heading' + i;
 
 				const partSection = matcher(':header:has(*), .mw-heading');
-				const fullSection = matcher(levelMatch)
-				;((textarea = new OO.ui.MultilineTextInputWidget({
+				const fullSection = matcher(levelMatch);
+				let cmWe;
+				((textarea = new OO.ui.MultilineTextInputWidget({
 					rows: 1,
 					maxRows: 20,
 					autosize: true,
@@ -677,24 +672,39 @@
 					expanded = true;
 					textarea.setValue(textarea.getValue() + remainder);
 
-					if (typeof textarea.adjustSize === 'function') {
-						textarea.adjustSize(true);
+					function syncCodeMirrorHeight() {
+						if (typeof textarea.adjustSize === 'function') {
+							textarea.adjustSize(true);
+						}
+
+						const $input = textarea.$input;
+						const height = $input.outerHeight();
+						if (!height) {
+							return;
+						}
+
+						const $wrapper = $input.closest('.ext-codemirror-wrapper');
+						const $text = $input.closest('.wikiEditor-ui-text');
+						const $cm = $wrapper.find('.cm-editor').add($text.find('.cm-editor')).first();
+
+						if ($wrapper.length) {
+							$wrapper.height(height);
+						}
+						if ($text.length) {
+							$text.css('min-height', height + 'px');
+						}
+						if ($cm.length) {
+							$cm.height(height);
+						}
+						if (cmWe && cmWe.view && typeof cmWe.view.requestMeasure === 'function') {
+							cmWe.view.requestMeasure();
+						}
 					}
 
-					// Step-by-step height debugging: find the first .ext-codemirror-wrapper on the page
-					const $wrapper = $('.ext-codemirror-wrapper').first();
-					setTimeout(function() {
-						const $textarea = $wrapper.find('textarea');
-						if ($textarea.length) {
-							const height = $textarea.outerHeight();
-							const $nextDiv = $textarea.next('div');
-							if ($nextDiv.length) {
-								$nextDiv.height(height);
-								$nextDiv.css('height', height + 'px');
-								$nextDiv[0].style.setProperty('height', height + 'px', 'important');
-							}
-						}
-					}, 5);
+					requestAnimationFrame(function() {
+						syncCodeMirrorHeight();
+						requestAnimationFrame(syncCodeMirrorHeight);
+					});
 
 					fullSection.addClass('qe-hide');
 					more.setDisabled(true);
@@ -802,7 +812,7 @@
 								});
 								const CodeMirrorWikiEditor = require('ext.CodeMirror.WikiEditor');
 								const mediawikiLang = require('ext.CodeMirror.mode.mediawiki');
-								const cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang());
+								cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang());
 								cmWe.initialize();
 								// After CodeMirror init, focus editor and ensure it's in view smoothly
 								try {

@@ -1,14 +1,17 @@
-// Quick Edit
-// Edit sections of a page without leaving the article
-// Based on [[:en:w:User:BrandonXLF/QuickEdit]] by [[:en:w:User:BrandonXLF]]
-// Some changes from [[meta:User:Jack who built the house/editHere.js]] by [[meta:User:Jack who built the house]]
-// Extra functions and refactoring by [[meta:Iniquity]]
-//
-// Documentation: https://www.mediawiki.org/wiki/Quick_Edit
-// Core file: https://www.mediawiki.org/wiki/User:Iniquity/quickEdit-core.js
-
 ;(function() {
 	function addLinksToChildren($root) {
+		$root = $($root);
+		if (!$root.length) {
+			return;
+		}
+		// WikiEditor/CodeMirror (and preview) re-fire wikipage.content.
+		// Do not tear down an open editor when that happens.
+		if (
+			$('#qe-editor').length &&
+			($root.is('#qe-editor') || $root.find('#qe-editor').length || $root.closest('#qe-editor').length)
+		) {
+			return;
+		}
 		$root.find('#qe-editor, .qe-section').remove();
 		const mobile = mw.config.get('skin') === 'minerva';
 		const $editHereLink = $('<a>').addClass('qe-section qe-editlink').attr('href', '#');
