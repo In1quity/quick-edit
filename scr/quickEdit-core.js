@@ -363,8 +363,9 @@
 				]);
 
 				function getMessage(name, fallback) {
-					const value = mw.msg(name);
-					return value === name ? fallback : value;
+					const message = mw.message(name);
+					const value = message.text();
+					return !message.exists() || value === name || /^\{[^}]+\}$/.test(value) ? fallback : value;
 				}
 
 				const uiStrings = {
