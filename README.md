@@ -32,8 +32,8 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 | --- | --- |
 | `npm run lint` | ESLint + Stylelint |
 | `npm run lint:fix` | Auto-fix lint issues |
-| `npm run build` | Lint, then Babel-compile `scr/` to `dist/` |
-| `npm run dev` | Babel watch (`scr/` → `dist/`) |
+| `npm run build` | Lint, then Vite production build → `dist/` |
+| `npm run dev` | Vite watch (development build) |
 
 ## Code quality
 
@@ -57,7 +57,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## CI
 
-- `.github/workflows/ci.yml` — `npm ci`, lint, build, artifact presence check (`dist/quickEdit.js`, `dist/quickEdit-core.js`)
+- `.github/workflows/ci.yml` — `npm ci`, lint, build, artifact presence check (`dist/quickEdit.js`, `dist/quickEdit-core.js`, `dist/quickEdit-core.css`)
 
 ## Repository
 

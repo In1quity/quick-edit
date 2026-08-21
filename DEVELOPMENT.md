@@ -1,6 +1,6 @@
 # Development
 
-Quick Edit is a client-side MediaWiki gadget. There is no local UI server: `npm run dev` only watches Babel compile `scr/` into `dist/`. Load built files on a wiki to test the editor.
+Quick Edit is a client-side MediaWiki gadget. There is no local UI server: `npm run dev` watches Vite compile into `dist/`. Load built files on a wiki to test the editor.
 
 ## Prerequisites
 
@@ -25,8 +25,10 @@ git config core.autocrlf false
 | --- | --- |
 | `npm run lint` | ESLint + Stylelint |
 | `npm run lint:fix` | Auto-fix lint issues |
-| `npm run build` | Lint (`prebuild`), then Babel `scr/` → `dist/` |
-| `npm run dev` | Babel watch (`scr/` → `dist/`) |
+| `npm run build` | Lint (`prebuild`), then Vite production build → `dist/` |
+| `npm run build:dev` | Vite development build (unminified, sourcemaps) |
+| `npm run build:prod` | Vite production build (minified) |
+| `npm run dev` | Vite watch (`development` mode) |
 
 ## Code quality
 
@@ -39,7 +41,7 @@ git config core.autocrlf false
 - `pre-commit`: ESLint on staged `*.js`, Stylelint on staged `*.css`
 - `pre-push`: full `npm run lint`
 
-**CI** — `.github/workflows/ci.yml`: Node 22, `npm ci`, lint, build, check `dist/quickEdit.js` and `dist/quickEdit-core.js`.
+**CI** — `.github/workflows/ci.yml`: Node 22, `npm ci`, lint, build, check `dist/quickEdit.js`, `dist/quickEdit-core.js`, and `dist/quickEdit-core.css`.
 
 ## Workflow
 
@@ -53,6 +55,7 @@ git config core.autocrlf false
 | --- | --- |
 | `eslint.config.js` | ESLint flat config |
 | `stylelint.config.js` | Stylelint |
+| `vite.config.js` | Vite library build (IIFE core + copied loader/CSS) |
 | `.husky/pre-commit` / `pre-push` | Git hooks |
 | `package.json` | Scripts, engines, lint-staged |
 | `.gitattributes` | LF line endings |
