@@ -786,8 +786,9 @@
 				}, 0)
 
 				// Initialize WikiEditor with CodeMirror for the OO.ui textarea
+				// CodeMirror v6 modules moved (T373720)
 				mw.loader
-					.using(['ext.wikiEditor', 'ext.CodeMirror.v6.WikiEditor', 'ext.CodeMirror.v6.mode.mediawiki'])
+					.using(['ext.wikiEditor', 'ext.CodeMirror.WikiEditor', 'ext.CodeMirror.mode.mediawiki'])
 					.then(function (require) {
 						if (typeof mw.addWikiEditor === 'function') {
 							try {
@@ -799,8 +800,8 @@
 										advanced: {}
 									}
 								})
-								const CodeMirrorWikiEditor = require('ext.CodeMirror.v6.WikiEditor')
-								const mediawikiLang = require('ext.CodeMirror.v6.mode.mediawiki')
+								const CodeMirrorWikiEditor = require('ext.CodeMirror.WikiEditor')
+								const mediawikiLang = require('ext.CodeMirror.mode.mediawiki')
 								const cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang())
 								cmWe.initialize()
 								// After CodeMirror init, focus editor and ensure it's in view smoothly

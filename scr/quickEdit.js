@@ -1,9 +1,10 @@
-// Loader for Quick Edit gadget gadget with lazy loading and mw.loader.load
+// Quick Edit
 // Edit sections of a page without leaving the article
 // Based on [[:en:w:User:BrandonXLF/QuickEdit]] by [[:en:w:User:BrandonXLF]]
 // Some changes from [[meta:User:Jack who built the house/editHere.js]] by [[meta:User:Jack who built the house]]
 // Extra functions and refactoring by [[meta:Iniquity]]
 //
+// Documentation: https://www.mediawiki.org/wiki/Quick_Edit
 // Core file: https://www.mediawiki.org/wiki/User:Iniquity/quickEdit-core.js
 
 ;(function () {
@@ -31,10 +32,7 @@
 			$editHereLink.text('quick edit')
 		}
 		$root.find('.mw-editsection').each(function () {
-			$('[href*="section="]', this)
-				.last()
-				.after(mobile ? '' : '<span class="qe-section"> | </span>', $editHereLink.clone(true))
-				.addClass('qe-target')
+			$('[href*="section="]', this).last().after($editHereLink.clone(true)).addClass('qe-target')
 		})
 	}
 
@@ -50,12 +48,14 @@
 		loaded = true
 		// Load CSS
 		mw.loader.load(
-			'//mediawiki.org/w/index.php?title=User:Iniquity/quickEdit-core.css&action=raw&ctype=text/css',
+			'//www.mediawiki.org/w/index.php?title=User:Iniquity/quickEdit-core.css&action=raw&ctype=text/css',
 			'text/css'
 		)
 		// Load JS via mw.loader.load
 		mw.loader
-			.getScript('//mediawiki.org/w/index.php?title=User:Iniquity/quickEdit-core.js&action=raw&ctype=text/javascript')
+			.getScript(
+				'//www.mediawiki.org/w/index.php?title=User:Iniquity/quickEdit-core.js&action=raw&ctype=text/javascript'
+			)
 			.then(
 				() => {
 					$(e.target).trigger('click')
