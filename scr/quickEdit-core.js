@@ -13,7 +13,7 @@
 			apiSingleton = new mw.Api();
 		}
 
-		$.extend(params, {
+		Object.assign(params, {
 			errorformat: 'html',
 			errorlang: mw.config.get('wgUserLanguage'),
 			errorsuselocal: true
@@ -25,6 +25,14 @@
 				tag: 'qe'
 			});
 		});
+	}
+
+	function getApiSingleton() {
+		if (!apiSingleton) {
+			apiSingleton = new mw.Api();
+		}
+
+		return apiSingleton;
 	}
 
 	function getPageInfo(title, sectionID) {
@@ -94,7 +102,9 @@
 		if (!qeDebugEnabled()) return;
 		try {
 			console.log.apply(console, [ '[qe]' ].concat([].slice.call(arguments)));
-		} catch {}
+		} catch (error) {
+			qeLog('qeDebugEnabled:error', error);
+		}
 	}
 
 	function smoothScrollToElement(el, duration) {
@@ -105,7 +115,7 @@
 		const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
 		const elementHeight = $el.outerHeight();
 		const offsetTop = $el.offset().top;
-		const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+		const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
 		const visibleTop = scrollTop;
 		const visibleBottom = scrollTop + viewportHeight;
 		const elementBottom = offsetTop + elementHeight;
@@ -145,7 +155,9 @@
 					});
 				});
 			}
-		} catch {}
+		} catch (error) {
+			qeLog('smoothScrollToElement:jquery-error', error);
+		}
 
 		// Fallback to native smooth scrolling if supported
 		try {
@@ -156,13 +168,15 @@
 					resolve(true);
 				}, animDuration);
 			});
-		} catch {}
+		} catch (error) {
+			qeLog('smoothScrollToElement:native-error', error);
+		}
 
 		// rAF fallback for browsers without native smooth behavior
 		try {
 			qeLog('smoothScrollToElement:path = rAF');
 			return new Promise(function(resolve) {
-				const startY = window.pageYOffset || document.documentElement.scrollTop || 0;
+				const startY = window.scrollY || document.documentElement.scrollTop || 0;
 				const change = targetTop - startY;
 				let startTime = null;
 
@@ -197,8 +211,8 @@
 
 		try {
 			// Save current scroll position
-			const x = window.pageXOffset || document.documentElement.scrollLeft || 0;
-			const y = window.pageYOffset || document.documentElement.scrollTop || 0;
+			const x = window.scrollX || document.documentElement.scrollLeft || 0;
+			const y = window.scrollY || document.documentElement.scrollTop || 0;
 			qeLog('focusWithoutScroll:start', { x, y });
 
 			try {
@@ -212,7 +226,9 @@
 			// Restore scroll to avoid jump caused by focus
 			window.scrollTo(x, y);
 			qeLog('focusWithoutScroll:restore', { x, y });
-		} catch {}
+		} catch (error) {
+			qeLog('focusWithoutScroll:error', error);
+		}
 	}
 
 	function showCompare(editor, title, from, to) {
@@ -307,13 +323,23 @@
 		$element.addClass('qe-loading');
 		$('.qe-hide').removeClass('qe-hide');
 		$('.qe-heading').removeClass('qe-heading');
-		$('#qe-editor').remove();
+		const $existingEditor = $('#qe-editor');
+		if ($existingEditor.length) {
+			const destroyExistingEditor = $existingEditor.data('qeDestroyEditorWidgets');
+			if (typeof destroyExistingEditor === 'function') {
+				destroyExistingEditor();
+			}
+			$existingEditor.remove();
+			if (window.qeIntegrations && typeof window.qeIntegrations.onEditorClose === 'function') {
+				window.qeIntegrations.onEditorClose();
+			}
+		}
 
 		qeLog('showEditor:fetching');
 		getPageInfo(title, sectionID).then(
 			async function(r) {
 				qeLog('showEditor:received', { exists: r && r.exists, fullLength: r && r.full ? r.full.length : 0 });
-				await new mw.Api().loadMessages([
+				await getApiSingleton().loadMessages([
 					'publishchanges',
 					'tooltip-publish',
 					'accesskey-publish',
@@ -329,11 +355,26 @@
 					'diff-empty',
 					'summary',
 					'minoredit',
-					'summary-preview'
+					'summary-preview',
+					'editing',
+					'saving',
+					'storedversion',
+					'yourtext'
 				]);
 
-				const start = r.start;
-				const base = r.base;
+				function getMessage(name, fallback) {
+					const value = mw.msg(name);
+					return value === name ? fallback : value;
+				}
+
+				const uiStrings = {
+					saving: getMessage('saving', 'Saving...'),
+					editWholeSection: 'Edit the entire section (including subsections)',
+					editingPagePrefix: getMessage('editing', 'Editing') + ': '
+				};
+
+				let start = r.start;
+				let base = r.base;
 				const full = r.full;
 				const isNewPage = !r.exists;
 				let saving = false;
@@ -406,7 +447,7 @@
 				});
 				const more = new OO.ui.ButtonInputWidget({
 					label: '+',
-					title: 'Edit the entire section (including subsections)'
+					title: uiStrings.editWholeSection
 				});
 				const buttons = new OO.ui.HorizontalLayout({
 					items: [ save, preview, compare, cancel ]
@@ -414,6 +455,25 @@
 
 				if (!isNewPage && part !== full) {
 					buttons.addItems([ more ], 3);
+				}
+
+				function destroyEditorWidgets() {
+					if (cmWe && typeof cmWe.destroy === 'function') {
+						try {
+							cmWe.destroy();
+						} catch (e) {
+							mw.log.error('[qe] Error destroying CodeMirror instance:', e);
+						}
+						cmWe = undefined;
+					}
+
+					if (textarea && textarea.$input && typeof textarea.$input.wikiEditor === 'function') {
+						try {
+							textarea.$input.wikiEditor('destroy');
+						} catch (e) {
+							mw.log.error('[qe] Error destroying WikiEditor instance:', e);
+						}
+					}
 				}
 
 				partSection.addClass('qe-hide');
@@ -431,7 +491,7 @@
 
 					const fullText = textarea.getValue() + (expanded ? '' : remainder);
 					saving = true;
-					save.setLabel('Saving...');
+					save.setLabel(uiStrings.saving);
 					compare.setDisabled(true);
 					preview.setDisabled(true);
 					cancel.setDisabled(true);
@@ -472,24 +532,7 @@
 									mw.hook('wikipage.categories').fire($('#catlinks'));
 								}
 
-								// Clean up WikiEditor and CodeMirror after successful save
-								if (typeof textarea.$input.wikiEditor === 'function') {
-									try {
-										// Destroy CodeMirror first if it exists
-										const $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper');
-										if ($cmWrapper.length) {
-											const cmInstance = $cmWrapper.data('cmInstance');
-											if (cmInstance && typeof cmInstance.destroy === 'function') {
-												cmInstance.destroy();
-											}
-										}
-
-										// Then destroy WikiEditor
-										textarea.$input.wikiEditor('destroy');
-									} catch (e) {
-										console.error('Error destroying WikiEditor/CodeMirror after save:', e);
-									}
-								}
+								destroyEditorWidgets();
 
 								// Remove editor and restore page layout after successful save
 								editor.remove();
@@ -506,20 +549,27 @@
 						},
 						function(code) {
 							if (code === 'editconflict') {
-								showEditConflict(editor, title, sectionID, fullText).then(function(r) {
-									start = r.start;
-									base = r.base;
-									textarea = r.textarea;
-									expanded = true;
-								});
+								showEditConflict(editor, title, sectionID, fullText)
+									.then(function(r) {
+										start = r.start;
+										base = r.base;
+										textarea = r.textarea;
+										expanded = true;
+									})
+									.catch(function() {
+										mw.notify('Could not load edit conflict state.', {
+											type: 'error',
+											tag: 'qe'
+										});
+									});
 							}
 
 							compare.setDisabled(false);
 							preview.setDisabled(false);
 							cancel.setDisabled(false);
-							more.setDisabled(expanded);
+							more.setDisabled(false);
 							saving = false;
-							save.setLabel('Save');
+							save.setLabel(mw.msg('publishchanges'));
 						}
 					);
 				});
@@ -562,24 +612,7 @@
 				});
 
 				cancel.on('click', function() {
-					// Clean up WikiEditor and CodeMirror before removing the editor
-					if (typeof textarea.$input.wikiEditor === 'function') {
-						try {
-							// Destroy CodeMirror first if it exists
-							const $cmWrapper = textarea.$input.closest('.ext-codemirror-wrapper');
-							if ($cmWrapper.length) {
-								const cmInstance = $cmWrapper.data('cmInstance');
-								if (cmInstance && typeof cmInstance.destroy === 'function') {
-									cmInstance.destroy();
-								}
-							}
-
-							// Then destroy WikiEditor
-							textarea.$input.wikiEditor('destroy');
-						} catch (e) {
-							console.error('Error destroying WikiEditor/CodeMirror:', e);
-						}
-					}
+					destroyEditorWidgets();
 
 					editor.remove();
 					heading.removeClass('qe-heading');
@@ -655,9 +688,9 @@
 										? $('<div>')
 											.addClass('qe-not-current-page qe-border-color-base')
 											.append(
-												'Editing page: ',
+												uiStrings.editingPagePrefix,
 												$('<a>')
-													.attr('href', mw.config.get('wgArticlePath').replace('$1', title))
+													.attr('href', mw.util.getUrl(title))
 													.addClass('qe-not-current-page-link')
 													.text(title.replace(/_/g, ' '))
 											)
@@ -667,6 +700,7 @@
 				);
 
 				inserter(editor);
+				editor.data('qeDestroyEditorWidgets', destroyEditorWidgets);
 				qeLog('showEditor:inserted');
 
 				// Smoothly scroll to the editor only if it does not fit the viewport
@@ -676,7 +710,7 @@
 						const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
 						const elementHeight = editor && editor.outerHeight ? editor.outerHeight() : 0;
 						const offsetTop = editor && editor.offset ? editor.offset().top : 0;
-						const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+						const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
 						const visibleTop = scrollTop;
 						const visibleBottom = scrollTop + viewportHeight;
 						const elementBottom = offsetTop + elementHeight;
@@ -705,7 +739,9 @@
 						} else {
 							qeLog('maybeSmoothScroll:skip');
 						}
-					} catch {}
+					} catch (error) {
+						qeLog('maybeSmoothScroll:error', error);
+					}
 				}
 				// Wait a frame to let layout settle, then smooth scroll if needed
 				requestAnimationFrame(function() {
@@ -733,24 +769,31 @@
 									}
 								});
 								const CodeMirrorWikiEditor = require('ext.CodeMirror.WikiEditor');
-								const mediawikiLang = require('ext.CodeMirror.mode.mediawiki');
-								cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawikiLang());
+								const modeModule = require('ext.CodeMirror.mode.mediawiki');
+								const mediawiki = modeModule.mediawiki || modeModule;
+								if (typeof mediawiki !== 'function') {
+									throw new Error('ext.CodeMirror.mode.mediawiki did not export a mode function');
+								}
+								cmWe = new CodeMirrorWikiEditor(textarea.$input[0], mediawiki());
+								cmWe.mode = 'mediawiki';
 								cmWe.initialize();
 								// After CodeMirror init, focus editor and ensure it's in view smoothly
 								try {
 									if (cmWe && cmWe.view && typeof cmWe.view.focus === 'function') {
 										// CodeMirror focus may scroll — avoid by restoring scroll later
-										const x = window.pageXOffset || document.documentElement.scrollLeft || 0;
-										const y = window.pageYOffset || document.documentElement.scrollTop || 0;
+										const x = window.scrollX || document.documentElement.scrollLeft || 0;
+										const y = window.scrollY || document.documentElement.scrollTop || 0;
 										cmWe.view.focus();
 										window.scrollTo(x, y);
 									} else if (textarea && textarea.$input && textarea.$input[0]) {
 										focusWithoutScroll(textarea.$input[0]);
 									}
-								} catch {}
+								} catch (error) {
+									qeLog('codemirror-focus:error', error);
+								}
 								maybeSmoothScroll();
 							} catch (e) {
-								console.error('[qe] Error initializing WikiEditor with CodeMirror:', e);
+								mw.log.error('[qe] Error initializing WikiEditor with CodeMirror:', e);
 							}
 						}
 
@@ -764,7 +807,7 @@
 						}, 50);
 					})
 					.catch(function(error) {
-						console.error('[qe] Failed to load WikiEditor, CodeMirror, or Wikificator:', error);
+						mw.log.error('[qe] Failed to load WikiEditor, CodeMirror, or Wikificator:', error);
 					});
 
 				// Integration of external tools via hook
@@ -830,13 +873,13 @@
 				})
 				.append(
 					$('<tr>').append(
-						$('<th>').addClass('qe-table-th').text('Their version (to be saved)'),
+						$('<th>').addClass('qe-table-th').text(mw.msg('storedversion')),
 						$('<th>')
 							.css({
 								width: '50%',
 								paddingTop: '4px'
 							})
-							.text('Your version')
+							.text(mw.msg('yourtext'))
 					),
 					$('<tr>').append(
 						$('<td>')
@@ -887,7 +930,7 @@
 		showEditor($element);
 	}
 
-	$.when(mw.loader.using([ 'oojs-ui-core' ]), $.ready).done(function() {
+	$.when(mw.loader.using([ 'oojs-ui-core', 'mediawiki.util' ]), $.ready).done(function() {
 		const $body = $(document.body);
 
 		$body.on('click', clickHandler);
