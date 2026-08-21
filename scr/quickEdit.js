@@ -46,6 +46,7 @@
 
 	let loaded = false;
 	$(document.body).on('click', '.qe-editlink', function(e) {
+		const $editLink = $(e.target).closest('.qe-editlink');
 		if (loaded) return;
 		e.preventDefault();
 		loaded = true;
@@ -61,7 +62,12 @@
 			)
 			.then(
 				() => {
-					$(e.target).trigger('click');
+					const replayClick = function() {
+						setTimeout(function() {
+							$editLink.trigger('click');
+						}, 0);
+					};
+					mw.loader.using([ 'oojs-ui-core', 'mediawiki.util' ]).then(replayClick, replayClick);
 				},
 				error => {
 					loaded = false;
