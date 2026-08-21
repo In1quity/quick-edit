@@ -1,6 +1,6 @@
 {
 	"name": "Quick Edit",
-	"version": "1.0.4",
+	"version": "1.0.5",
 	"description": "A MediaWiki gadget for quick editing of page sections",
 	"main": "scr/quickEdit.js",
 	"browser": "scr/quickEdit.js",
