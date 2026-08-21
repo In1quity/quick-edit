@@ -1,6 +1,8 @@
+import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import json from '@eslint/json';
 import markdown from '@eslint/markdown';
+import globals from 'globals';
 import esx from 'eslint-plugin-es-x';
 import jsdoc from 'eslint-plugin-jsdoc';
 import jsonc from 'eslint-plugin-jsonc';
@@ -25,23 +27,11 @@ export default [
 			ecmaVersion: 2021,
 			sourceType: 'module',
 			globals: {
+				...globals.browser,
 				mw: 'readonly',
 				jQuery: 'readonly',
 				$: 'readonly',
-				OO: 'readonly',
-				window: 'readonly',
-				document: 'readonly',
-				console: 'readonly',
-				localStorage: 'readonly',
-				setTimeout: 'readonly',
-				clearTimeout: 'readonly',
-				setInterval: 'readonly',
-				clearInterval: 'readonly',
-				URL: 'readonly',
-				URLSearchParams: 'readonly',
-				fetch: 'readonly',
-				Promise: 'readonly',
-				requestAnimationFrame: 'readonly'
+				OO: 'readonly'
 			}
 		},
 		settings: {
@@ -53,6 +43,7 @@ export default [
 			reportUnusedDisableDirectives: 'warn'
 		},
 		rules: {
+			...js.configs.recommended.rules,
 			'@stylistic/array-bracket-spacing': [ 'error', 'always' ],
 			'@stylistic/block-spacing': [ 'error', 'always' ],
 			'@stylistic/brace-style': [ 'error', '1tbs', { allowSingleLine: true } ],
