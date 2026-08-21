@@ -64,6 +64,7 @@
 					$(e.target).trigger('click');
 				},
 				error => {
+					loaded = false;
 					mw.log.error(error && error.message);
 				}
 			);
