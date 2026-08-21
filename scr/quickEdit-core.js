@@ -354,19 +354,19 @@
 				const partSection = matcher(':header:has(*), .mw-heading');
 				const fullSection = matcher(levelMatch);
 				let cmWe;
-				((textarea = new OO.ui.MultilineTextInputWidget({
+				let textarea = new OO.ui.MultilineTextInputWidget({
 					rows: 1,
 					maxRows: 20,
 					autosize: true,
 					value: part
-				})),
-				(summary = new OO.ui.TextInputWidget({
+				});
+				const summary = new OO.ui.TextInputWidget({
 					value: isNewPage ? '' : getSectionSummary(part)
-				})),
-				(minor = new OO.ui.CheckboxInputWidget({
+				});
+				const minor = new OO.ui.CheckboxInputWidget({
 					accessKey: 'i'
-				})),
-				(save = new OO.ui.ButtonInputWidget({
+				});
+				const save = new OO.ui.ButtonInputWidget({
 					label: mw.msg('publishchanges'),
 					title:
 							mw.msg('tooltip-publish') +
@@ -377,8 +377,8 @@
 								: ''),
 					flags: [ 'primary', 'progressive' ],
 					accessKey: 's'
-				})),
-				(preview = new OO.ui.ButtonInputWidget({
+				});
+				const preview = new OO.ui.ButtonInputWidget({
 					label: mw.msg('showpreview'),
 					title:
 							mw.msg('tooltip-preview') +
@@ -387,8 +387,8 @@
 							(mw.msg('brackets')
 								? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-preview') || ''))
 								: '')
-				})),
-				(compare = new OO.ui.ButtonInputWidget({
+				});
+				const compare = new OO.ui.ButtonInputWidget({
 					label: mw.msg('showdiff'),
 					title:
 							mw.msg('tooltip-diff') +
@@ -397,20 +397,20 @@
 							(mw.msg('brackets')
 								? mw.msg('brackets').replace('$1', 'alt-shift-' + (mw.msg('accesskey-diff') || ''))
 								: '')
-				})),
-				(cancel = new OO.ui.ButtonInputWidget({
+				});
+				const cancel = new OO.ui.ButtonInputWidget({
 					useInputTag: true,
 					label: mw.msg('cancel'),
 					title: mw.msg('cancel'),
 					flags: [ 'secondary', 'destructive' ]
-				})),
-				(more = new OO.ui.ButtonInputWidget({
+				});
+				const more = new OO.ui.ButtonInputWidget({
 					label: '+',
 					title: 'Edit the entire section (including subsections)'
-				})),
-				(buttons = new OO.ui.HorizontalLayout({
+				});
+				const buttons = new OO.ui.HorizontalLayout({
 					items: [ save, preview, compare, cancel ]
-				})));
+				});
 
 				if (!isNewPage && part !== full) {
 					buttons.addItems([ more ], 3);
@@ -525,114 +525,36 @@
 				});
 
 				preview.on('click', function() {
-					const summaryValue = summary.getValue();
-					// Split summary into section and rest text
-					const sectionMatch = summaryValue.match(/^\/\*\s*([^*]+?)\s*\*\/(.*)$/);
-					let summaryHtml = '';
-					if (sectionMatch) {
-						const section = sectionMatch[1].trim();
-						const rest = sectionMatch[2] ? sectionMatch[2].trimStart() : '';
-						const anchor = '#' + section.replace(/ /g, '_');
-						// Generate HTML for link to section with comment and arrow
-						summaryHtml =
-							'<span class="comment"><span class="autocomment">&#8594;<a href="' +
-							anchor +
-							'"><bdi dir="ltr">' +
-							section +
-							'</bdi></a>: </span>';
-						// Parse only rest text
-						const restParsePromise = api('post', {
-							action: 'parse',
-							title,
-							prop: 'text',
-							pst: 'true',
-							disablelimitreport: 'true',
-							disableeditsection: 'true',
-							sectionpreview: 'true',
-							disabletoc: 'true',
-							text: rest
-						});
-						const mainPreviewPromise = api('post', {
-							action: 'parse',
-							title,
-							prop: 'text',
-							pst: 'true',
-							disablelimitreport: 'true',
-							disableeditsection: 'true',
-							sectionpreview: 'true',
-							disabletoc: 'true',
-							text: textarea.getValue()
-						});
-						Promise.all([ restParsePromise, mainPreviewPromise ])
-							.then(function([ restRes, mainRes ]) {
-								// Remove outer <div> using jQuery or regex
-								let restHtml = restRes.parse.text['*'];
-								if (restHtml.startsWith('<div')) {
-									// jQuery preferred if available
-									try {
-										restHtml = $(restHtml).html();
-									} catch {
-										restHtml = restHtml
-											.replace(/^<div[^>]*>[\s\n\r]*<p>/, '<div>')
-											.replace(/<\/p>[\s\n\r]*<\/div>$/, '</div>');
-									}
-								}
-								// Remove only outer <p>...</p> if it wraps the entire result
-								restHtml = restHtml.replace(/^<p>([\s\S]*)<\/p>$/i, '$1');
+					const summaryParsePromise = api('post', {
+						action: 'parse',
+						summary: summary.getValue(),
+						prop: ''
+					});
+					const mainPreviewPromise = api('post', {
+						action: 'parse',
+						title,
+						prop: 'text',
+						pst: 'true',
+						disablelimitreport: 'true',
+						disableeditsection: 'true',
+						sectionpreview: 'true',
+						disabletoc: 'true',
+						text: textarea.getValue()
+					});
 
-								const summaryPreviewHtml =
-									'<div class="qe-summary-preview qe-border-color-base">' +
-									'<b>' +
-									mw.msg('summary-preview') +
-									'</b><br>' +
-									summaryHtml +
-									restHtml +
-									'</span>' +
-									'</div>';
-								const mainPreviewHtml = mainRes.parse.text['*'] + '<div style="clear:both;"></div>';
-								return summaryPreviewHtml + mainPreviewHtml;
-							})
-							.then(getPreviewCallback(editor));
-					} else {
-						// No pattern /* ... */ — parse as wikitext
-						const summaryParsePromise = api('post', {
-							action: 'parse',
-							title,
-							prop: 'text',
-							pst: 'true',
-							disablelimitreport: 'true',
-							disableeditsection: 'true',
-							sectionpreview: 'true',
-							disabletoc: 'true',
-							text: summaryValue
-						});
-						const mainPreviewPromise = api('post', {
-							action: 'parse',
-							title,
-							prop: 'text',
-							pst: 'true',
-							disablelimitreport: 'true',
-							disableeditsection: 'true',
-							sectionpreview: 'true',
-							disabletoc: 'true',
-							text: textarea.getValue()
-						});
-						Promise.all([ summaryParsePromise, mainPreviewPromise ])
-							.then(function([ summaryRes, mainRes ]) {
-								const summaryPreviewHtml =
-									'<div class="qe-summary-preview qe-border-color-base">' +
-									'<b>' +
-									mw.msg('summary-preview') +
-									'</b><br>' +
-									'<span class="comment">' +
-									summaryRes.parse.text['*'] +
-									'</span>' +
-									'</div>';
-								const mainPreviewHtml = mainRes.parse.text['*'] + '<div style="clear:both;"></div>';
-								return summaryPreviewHtml + mainPreviewHtml;
-							})
-							.then(getPreviewCallback(editor));
-					}
+					Promise.all([ summaryParsePromise, mainPreviewPromise ])
+						.then(function([ summaryRes, mainRes ]) {
+							const summaryPreviewHtml =
+								'<div class="qe-summary-preview qe-border-color-base">' +
+								'<b>' +
+								mw.msg('summary-preview') +
+								'</b><br>' +
+								summaryRes.parse.parsedsummary['*'] +
+								'</div>';
+							const mainPreviewHtml = mainRes.parse.text['*'] + '<div style="clear:both;"></div>';
+							return summaryPreviewHtml + mainPreviewHtml;
+						})
+						.then(getPreviewCallback(editor));
 				});
 
 				compare.on('click', function() {
